@@ -500,29 +500,30 @@ pub fn terminal_spawn(
     Ok(terminal_id)
 }
 
-/// Resuelve el CWD de la terminal: vacío o '.' → home del usuario
+/// Resuelve el CWD de la terminal: vacío o '.' → home del usuario. El
+/// resultado sale SIEMPRE sin el prefijo verbatim `\\?\` — el workspace se
+/// guarda canonicalizado y con el prefijo PowerShell mostraba el prompt como
+/// `Microsoft.PowerShell.Core\FileSystem::\\?\C:\...` (y WSL recibía el
+/// `--cd` con el prefijo pegado)
 fn resolve_cwd(cwd: &str) -> PathBuf {
     let trimmed = cwd.trim();
-    if !trimmed.is_empty() && trimmed != "." {
-        return PathBuf::from(trimmed);
-    }
-    #[cfg(windows)]
-    {
-        if let Ok(home) = std::env::var("USERPROFILE") {
-            if !home.trim().is_empty() {
-                return PathBuf::from(home);
-            }
-        }
-    }
-    #[cfg(not(windows))]
-    {
-        if let Ok(home) = std::env::var("HOME") {
-            if !home.trim().is_empty() {
-                return PathBuf::from(home);
-            }
-        }
-    }
-    std::env::temp_dir()
+    let resolved = if !trimmed.is_empty() && trimmed != "." {
+        PathBuf::from(trimmed)
+    } else {
+        user_home().unwrap_or_else(std::env::temp_dir)
+    };
+    crate::commands::spawn_cwd(&resolved)
+}
+
+/// Home del usuario según el SO (USERPROFILE en Windows, HOME en Unix);
+/// vacío o inexistente → None para caer en temp
+fn user_home() -> Option<PathBuf> {
+    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var(var)
+        .ok()
+        .map(|home| home.trim().to_string())
+        .filter(|home| !home.is_empty())
+        .map(PathBuf::from)
 }
 
 #[tauri::command]
@@ -680,6 +681,25 @@ mod tests {
         // Sin shell_id: shell por defecto con el cwd del workspace
         let cmd = shell_command_for(None, Path::new("C:\\proyecto"));
         assert!(cmd.is_ok());
+    }
+
+    // ---- CWD de la terminal sin prefijo verbatim (v0.5.0) ----
+
+    #[test]
+    fn resolve_cwd_ruta_normal_intacta() {
+        assert_eq!(resolve_cwd("/tmp/proyecto"), PathBuf::from("/tmp/proyecto"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn resolve_cwd_sin_prefijo_verbatim() {
+        // El workspace vive canonicalizado (\\?\) — el CWD de la shell sale
+        // limpio: el prompt de PowerShell ya no muestra la ruta
+        // provider-qualified `Microsoft.PowerShell.Core\FileSystem::\\?\...`
+        let cwd = resolve_cwd(r"\\?\C:\Users\MBX\Desktop\Aether IDE");
+        assert_eq!(cwd, PathBuf::from(r"C:\Users\MBX\Desktop\Aether IDE"));
+        // WSL recibe el cwd como `--cd <ruta>`: también debe salir limpio
+        assert!(!cwd.to_string_lossy().contains(r"\\?\"));
     }
 
     #[test]

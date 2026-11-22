@@ -54,6 +54,39 @@ pub(crate) fn backend_workspace(state: &State<'_, WorkspaceState>) -> Result<Pat
         .ok_or_else(|| "No hay un workspace abierto".to_string())
 }
 
+/// Quita el prefijo verbatim `\\?\` que canonicalize añade en Windows antes de
+/// usar una ruta como CWD de un proceso (shell interactiva o comando). Con el
+/// prefijo, PowerShell mostraba el prompt como ruta provider-qualified
+/// (`Microsoft.PowerShell.Core\FileSystem::\\?\C:\...`) y el `pwd` del agente
+/// filtraba el prefijo al contexto del modelo. `\\?\UNC\servidor\share` se
+/// traduce a `\\servidor\share`. En rutas simples por encima de MAX_PATH se
+/// CONSERVA el prefijo (es lo que habilita las rutas largas): la estética no
+/// justifica romper el spawn.
+///
+/// Nota de seguridad: esto es SOLO cosmético para el spawn. La contención real
+/// (ensure_in_workspace) compara con canonicalize por ambos lados y no cambia.
+pub(crate) fn spawn_cwd(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let s = path.to_string_lossy();
+        // Prefijo verbatim completo: `\\?\` (4 caracteres). `r"\\?"` solo
+        // serían 3 — el error dejaba una barra sobrante (`\C:\...`)
+        const VERBATIM: &str = "\\\\?\\";
+        const VERBATIM_UNC: &str = r#"\\?\UNC\"#;
+        if let Some(rest) = s.strip_prefix(VERBATIM_UNC) {
+            if !rest.is_empty() {
+                return PathBuf::from(format!(r"\\{rest}"));
+            }
+        } else if let Some(rest) = s.strip_prefix(VERBATIM) {
+            // Conserva el prefijo solo si la ruta simple excede MAX_PATH
+            if !rest.is_empty() && rest.len() < 260 {
+                return PathBuf::from(rest);
+            }
+        }
+    }
+    path.to_path_buf()
+}
+
 /// Nombres reservados de Windows (dispositivos). Se compara el stem sin case:
 /// CON.txt, nul.log, etc. también están reservados.
 const WINDOWS_RESERVED: &[&str] = &[
@@ -743,6 +776,10 @@ pub async fn execute_command(
     } else {
         ensure_in_workspace(&workspace, Path::new(&cwd))?
     };
+    // Spawn sin prefijo verbatim `\\?\` — el `pwd` del agente ya no filtra
+    // el prefijo al contexto del modelo (misma causa que el prompt de la
+    // terminal; la contención ya se validó con canonicalize arriba)
+    let cwd_path = spawn_cwd(&cwd_path);
     // M1 (v0.3.1): 120 s por defecto; el agente puede subirlo hasta 600 s
     let timeout_secs = timeout.unwrap_or(120).clamp(1, 600);
     run_command_with_timeout(&command, &cwd_path, Duration::from_secs(timeout_secs)).await
@@ -1242,6 +1279,45 @@ mod tests {
         let verbatim = format!("\\\\?\\{}", file.display());
         assert!(ensure_in_workspace(&root, Path::new(&verbatim)).is_ok());
         cleanup(&root);
+    }
+
+    // ---- CWD de spawn sin prefijo verbatim (v0.5.0, prompt de la terminal) ----
+
+    #[cfg(windows)]
+    #[test]
+    fn spawn_cwd_quita_prefijo_verbatim() {
+        let cwd = spawn_cwd(Path::new(r"\\?\C:\Users\MBX\Desktop\Aether IDE"));
+        assert_eq!(cwd, PathBuf::from(r"C:\Users\MBX\Desktop\Aether IDE"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn spawn_cwd_unc_traducida_a_ruta_de_red() {
+        let cwd = spawn_cwd(Path::new(r"\\?\UNC\servidor\share\proyecto"));
+        assert_eq!(cwd, PathBuf::from(r"\\servidor\share\proyecto"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn spawn_cwd_ruta_normal_intacta() {
+        let cwd = spawn_cwd(Path::new(r"C:\Users\MBX\Desktop\Aether IDE"));
+        assert_eq!(cwd, PathBuf::from(r"C:\Users\MBX\Desktop\Aether IDE"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn spawn_cwd_ruta_larga_conserva_el_prefijo() {
+        // Por encima de MAX_PATH el prefijo verbatim es lo que habilita la
+        // ruta: se conserva (la estética no justifica romper el spawn)
+        let deep = format!(r"\\?\C:\{}", "carpeta\\".repeat(60));
+        assert_eq!(spawn_cwd(Path::new(&deep)), PathBuf::from(&deep));
+    }
+
+    #[test]
+    fn spawn_cwd_ruta_vacia_o_relativa_intacta() {
+        assert_eq!(spawn_cwd(Path::new("")), PathBuf::from(""));
+        assert_eq!(spawn_cwd(Path::new(".")), PathBuf::from("."));
+        assert_eq!(spawn_cwd(Path::new("src/lib")), PathBuf::from("src/lib"));
     }
 
     #[tokio::test]
