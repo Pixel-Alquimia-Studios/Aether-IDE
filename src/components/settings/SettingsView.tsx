@@ -4,6 +4,7 @@ import { useT, type TranslationKey } from '@/lib/i18n'
 import { saveCustomBaseUrl } from '@/lib/ai/api'
 import { filterModels } from '@/lib/ai/modelFilter'
 import { getHomeDir, getPermissions, isUnsafeWorkspace, setPermissions } from '@/lib/agent/permissions'
+import { AboutSection } from '@/components/settings/AboutSection'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
@@ -67,8 +68,26 @@ export function SettingsView() {
           >
             🔐 {t('perm.title')}
           </button>
+          <button
+            onClick={() => setSection('about')}
+            className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
+              section === 'about'
+                ? 'bg-aether-accent/20 text-white'
+                : 'text-aether-text hover:bg-white/5'
+            }`}
+          >
+            ℹ️ {t('settings.about')}
+          </button>
         </div>
-        {section === 'general' ? <GeneralSection /> : section === 'permissions' ? <PermissionsSection /> : <ProvidersSection />}
+        {section === 'general' ? (
+          <GeneralSection />
+        ) : section === 'permissions' ? (
+          <PermissionsSection />
+        ) : section === 'about' ? (
+          <AboutSection />
+        ) : (
+          <ProvidersSection />
+        )}
       </div>
     </div>
   )

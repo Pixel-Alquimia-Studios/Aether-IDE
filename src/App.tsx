@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { invoke } from '@tauri-apps/api/core'
-import { check, type Update } from '@tauri-apps/plugin-updater'
 
 import { ActivityBar } from '@/components/layout/ActivityBar'
 import { EditorView } from '@/components/editor/EditorView'
@@ -28,6 +27,7 @@ import { useAgentStore } from '@/stores/agentStore'
 import { useChatStore } from '@/stores/chatStore'
 import { useGitStore } from '@/stores/gitStore'
 import { useUiStore } from '@/stores/uiStore'
+import { useUpdaterStore } from '@/stores/updaterStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import { useT } from '@/lib/i18n'
 
@@ -44,10 +44,13 @@ export default function App() {
   const chatPanelVisible = useUiStore((s) => s.chatPanelVisible)
   const termsDialogOpen = useUiStore((s) => s.termsDialogOpen)
   const [termsVisible, setTermsVisible] = useState(() => !termsAccepted())
-  // Update disponible (persistent mientras la app viva) vs overlay abierto:
-  // "Más tarde" cierra el overlay pero el botón ⬆ debe seguir visible
-  const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null)
-  const [updateOverlayOpen, setUpdateOverlayOpen] = useState(false)
+  // Update disponible (persistente mientras la app viva) vs overlay abierto:
+  // viven en updaterStore, compartidos con Ajustes → Acerca de. "Más tarde"
+  // cierra el overlay pero el botón ⬆ sigue visible porque availableUpdate
+  // persiste en el store
+  const availableUpdate = useUpdaterStore((s) => s.availableUpdate)
+  const overlayOpen = useUpdaterStore((s) => s.overlayOpen)
+  const setOverlayOpen = useUpdaterStore((s) => s.setOverlayOpen)
   useKeyboardShortcuts()
   useSession()
 
@@ -128,23 +131,18 @@ export default function App() {
   // Fase G: comprobar actualizaciones al abrir la app. Parte 3: diferido a
   // idle — la verificación de red no compite con el primer render. Sigue
   // gating por términos aceptados (tras actualización o primer arranque).
+  // runCheck(auto) preserva el contrato: errores silenciosos y overlay
+  // auto-abierto si hay update
   useEffect(() => {
     if (!termsAccepted()) return
     scheduleIdle(() => {
-      void check()
-        .then((update) => {
-          if (update) {
-            setAvailableUpdate(update)
-            setUpdateOverlayOpen(true)
-          }
-        })
-        .catch(() => undefined)
+      void useUpdaterStore.getState().runCheck(true)
     })
   }, [])
 
   return (
     <div className="flex h-full flex-col">
-      <MenuBar availableUpdate={availableUpdate} onOpenUpdate={() => setUpdateOverlayOpen(true)} />
+      <MenuBar />
       <div className="flex min-h-0 flex-1">
         <ActivityBar />
         {sidebarVisible && <Sidebar />}
@@ -203,8 +201,8 @@ export default function App() {
       <StatusBar />
       {paletteOpen && <CommandPalette />}
       {/* Fase G: overlay de actualización con progreso */}
-      {availableUpdate && updateOverlayOpen && (
-        <UpdateOverlay update={availableUpdate} onClose={() => setUpdateOverlayOpen(false)} />
+      {availableUpdate && overlayOpen && (
+        <UpdateOverlay update={availableUpdate} onClose={() => setOverlayOpen(false)} />
       )}
     </div>
   )

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 export type SidebarView = 'explorer' | 'search' | 'ai' | 'settings' | 'git' | 'extensions'
 /** Secciones internas del panel de Ajustes (vive aquí para navegación externa) */
-export type SettingsSection = 'general' | 'providers' | 'permissions'
+export type SettingsSection = 'general' | 'providers' | 'permissions' | 'about'
 
 interface UiState {
   activeView: SidebarView

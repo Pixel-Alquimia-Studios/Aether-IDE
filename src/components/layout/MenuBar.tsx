@@ -1,12 +1,12 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
-import type { Update } from '@tauri-apps/plugin-updater'
 
 import pkg from '../../../package.json'
 
 import { pickOpenFile, pickSaveFile } from '@/lib/workspace/fs'
 import { useEditorStore } from '@/stores/editorStore'
 import { useUiStore } from '@/stores/uiStore'
+import { useUpdaterStore } from '@/stores/updaterStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import { useT } from '@/lib/i18n'
 
@@ -19,13 +19,11 @@ interface MenuItem {
   run?: () => void
 }
 
-export function MenuBar({
-  availableUpdate,
-  onOpenUpdate,
-}: {
-  availableUpdate: Update | null
-  onOpenUpdate: () => void
-}) {
+export function MenuBar() {
+  // Update disponible vive en updaterStore (compartido con Acerca de);
+  // Fase G: botón ⬆ visible mientras haya update, aunque se cerró el overlay
+  const availableUpdate = useUpdaterStore((s) => s.availableUpdate)
+  const setOverlayOpen = useUpdaterStore((s) => s.setOverlayOpen)
   const openMenu = useUiStore((s) => s.openMenu)
   const setOpenMenu = useUiStore((s) => s.setOpenMenu)
   const autoSave = useUiStore((s) => s.autoSave)
@@ -234,7 +232,7 @@ export function MenuBar({
       {availableUpdate && (
         <button
           title={`Actualizar a v${availableUpdate.version}`}
-          onClick={onOpenUpdate}
+          onClick={() => setOverlayOpen(true)}
           className="mr-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-medium text-emerald-400 hover:bg-emerald-500/20"
         >
           ⬆ Actualizar
