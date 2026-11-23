@@ -161,6 +161,11 @@ const en = {
   'settings.general': 'General',
   'settings.providers': 'Providers',
   'settings.about': 'About',
+  // Panel flotante de Ajustes (v0.5.0)
+  'settings.close': 'Close',
+  'settings.closeConfirmBody': 'There is an unsaved key or URL — it will be lost if you close now.',
+  'settings.closeDiscard': 'Close without saving',
+  'settings.closeKeep': 'Keep editing',
   // About (v0.5.0): versión + comprobación manual de actualizaciones
   'about.tagline': 'Desktop code editor with AI integration and management',
   'about.version': 'Version',
@@ -429,6 +434,11 @@ const es: Record<TranslationKey, string> = {
   'settings.general': 'General',
   'settings.providers': 'Proveedores',
   'settings.about': 'Acerca de',
+  // Panel flotante de Ajustes (v0.5.0)
+  'settings.close': 'Cerrar',
+  'settings.closeConfirmBody': 'Hay una clave o URL sin guardar — se perderá si cierras ahora.',
+  'settings.closeDiscard': 'Cerrar sin guardar',
+  'settings.closeKeep': 'Seguir editando',
   // About (v0.5.0): versión + comprobación manual de actualizaciones
   'about.tagline': 'Editor de código de escritorio con integración y gestión de APIs de IA',
   'about.version': 'Versión',

@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 
-export type SidebarView = 'explorer' | 'search' | 'ai' | 'settings' | 'git' | 'extensions'
+// v0.5.0: 'settings' salió de SidebarView — Ajustes ahora es un PANEL
+// FLOTANTE (settingsOpen), no una vista central que reemplaza al editor
+export type SidebarView = 'explorer' | 'search' | 'ai' | 'git' | 'extensions'
 /** Secciones internas del panel de Ajustes (vive aquí para navegación externa) */
 export type SettingsSection = 'general' | 'providers' | 'permissions' | 'about'
 
@@ -21,6 +23,8 @@ interface UiState {
   termsDialogOpen: boolean
   /** Sección activa de Ajustes (el chat puede abrir Ajustes en proveedores) */
   settingsSection: SettingsSection
+  /** Ajustes como PANEL FLOTANTE sobre el editor (v0.5.0) */
+  settingsOpen: boolean
 
   setActiveView: (view: SidebarView) => void
   showView: (view: SidebarView) => void
@@ -34,9 +38,10 @@ interface UiState {
   setOpenMenu: (menu: string | null) => void
   setChatPanelVisible: (open: boolean) => void
   setTermsDialogOpen: (open: boolean) => void
-  /** Abre Ajustes en la sección indicada (botón 401/403 del chat) */
+  /** Abre Ajustes (panel flotante) en la sección indicada (botón 401/403 del chat) */
   openSettings: (section?: SettingsSection) => void
   setSettingsSection: (section: SettingsSection) => void
+  setSettingsOpen: (open: boolean) => void
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -50,6 +55,7 @@ export const useUiStore = create<UiState>()((set) => ({
   chatPanelVisible: true,
   termsDialogOpen: false,
   settingsSection: 'general',
+  settingsOpen: false,
 
   // Si se pulsa el icono de la vista ya activa, colapsa la sidebar (comportamiento VS Code)
   setActiveView: (view) =>
@@ -70,6 +76,7 @@ export const useUiStore = create<UiState>()((set) => ({
   setChatPanelVisible: (open) => set({ chatPanelVisible: open }),
   setTermsDialogOpen: (open) => set({ termsDialogOpen: open }),
   openSettings: (section) =>
-    set({ activeView: 'settings', sidebarVisible: true, settingsSection: section ?? 'general' }),
+    set({ settingsOpen: true, settingsSection: section ?? 'general' }),
   setSettingsSection: (section) => set({ settingsSection: section }),
+  setSettingsOpen: (open) => set({ settingsOpen: open }),
 }))

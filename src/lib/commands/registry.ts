@@ -32,7 +32,7 @@ export const COMMANDS: Command[] = [
     id: 'view.settings',
     title: 'Mostrar Ajustes',
     category: 'Ver',
-    run: () => useUiStore.getState().showView('settings'),
+    run: () => useUiStore.getState().openSettings(),
   },
   {
     id: 'view.toggleSidebar',

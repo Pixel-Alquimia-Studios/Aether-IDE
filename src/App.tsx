@@ -35,7 +35,7 @@ import { useT } from '@/lib/i18n'
 export default function App() {
   const sidebarVisible = useUiStore((s) => s.sidebarVisible)
   const paletteOpen = useUiStore((s) => s.paletteOpen)
-  const activeView = useUiStore((s) => s.activeView)
+  const settingsOpen = useUiStore((s) => s.settingsOpen)
   const panelVisible = useUiStore((s) => s.panelVisible)
   const togglePanel = useUiStore((s) => s.togglePanel)
   // Lote B: lista de terminales del store
@@ -150,7 +150,7 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         <ActivityBar />
         {sidebarVisible && <Sidebar />}
-        {activeView === 'settings' ? <SettingsView /> : <EditorView />}
+        <EditorView />
         {/* Chat de IA: PANEL DERECHO (dock) — visible en cualquier vista central */}
         {chatPanelVisible && <ChatPanel />}
       </div>
@@ -204,6 +204,10 @@ export default function App() {
       </div>
       <StatusBar />
       {paletteOpen && <CommandPalette />}
+      {/* v0.5.0: Ajustes como PANEL FLOTANTE sobre el editor. z-40: por
+          debajo de CommandPalette (50), TermsDialog (100) y UpdateOverlay
+          (200) — los tres deben poder abrirse por encima */}
+      {settingsOpen && <SettingsView />}
       {/* Fase G: overlay de actualización con progreso */}
       {availableUpdate && overlayOpen && (
         <UpdateOverlay update={availableUpdate} onClose={() => setOverlayOpen(false)} />

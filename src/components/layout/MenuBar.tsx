@@ -28,11 +28,11 @@ export function MenuBar() {
   const setOpenMenu = useUiStore((s) => s.setOpenMenu)
   const autoSave = useUiStore((s) => s.autoSave)
   const toggleAutoSave = useUiStore((s) => s.toggleAutoSave)
-  const showView = useUiStore((s) => s.showView)
   const panelVisible = useUiStore((s) => s.panelVisible)
   const togglePanel = useUiStore((s) => s.togglePanel)
   const sidebarVisible = useUiStore((s) => s.sidebarVisible)
   const toggleSidebar = useUiStore((s) => s.toggleSidebar)
+  const openSettings = useUiStore((s) => s.openSettings)
   const setPaletteOpen = useUiStore((s) => s.setPaletteOpen)
   const chatPanelVisible = useUiStore((s) => s.chatPanelVisible)
   const setChatPanelVisible = useUiStore((s) => s.setChatPanelVisible)
@@ -101,7 +101,7 @@ export function MenuBar() {
     {
       id: 'preferences',
       label: t('menu.preferences'),
-      run: () => showView('settings'),
+      run: () => openSettings(),
     },
     {
       id: 'exit',
@@ -222,7 +222,7 @@ export function MenuBar() {
       {/* Engranaje de Ajustes: esquina superior derecha */}
       <button
         title={t('menu.settings')}
-        onClick={() => showView('settings')}
+        onClick={() => openSettings()}
         className="rounded px-2 py-1 text-[14px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text"
       >
         ⚙️

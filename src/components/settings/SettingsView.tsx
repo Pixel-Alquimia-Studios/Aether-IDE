@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 import { useT, type TranslationKey } from '@/lib/i18n'
 import { saveCustomBaseUrl } from '@/lib/ai/api'
@@ -23,71 +24,195 @@ function formatTokens(n: number | null): string {
   return `${Math.round(n / 1000)}k`
 }
 
+// Elementos focables para la trampa de foco del panel flotante
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Ajustes como PANEL FLOTANTE (v0.5.0): modal sobre el editor con backdrop
+ * translúcido. Cierra con Esc, ✕ o clic fuera — pero si algún input declara
+ * pendientes (`data-unsaved="true"`, p. ej. una API key escrita a medias)
+ * pide confirmación antes de cerrar. Trampa de foco: el foco entra al panel
+ * al abrir, cicla con Tab y se restaura al elemento que abrió.
+ */
 export function SettingsView() {
   // La sección vive en uiStore: el chat puede abrir Ajustes directamente en
   // 'providers' sin efectos ni setState síncronos
   const section = useUiStore((s) => s.settingsSection)
   const setSection = useUiStore((s) => s.setSettingsSection)
+  const setSettingsOpen = useUiStore((s) => s.setSettingsOpen)
   const t = useT()
+  const panelRef = useRef<HTMLDivElement>(null)
+  const restoreRef = useRef<HTMLElement | null>(null)
+  const [confirmClose, setConfirmClose] = useState(false)
+
+  // Cierre con confirmación: los componentes marcan sus inputs pendientes con
+  // data-unsaved="true" (comparado contra SU valor guardado — un input que
+  // conserva la URL ya guardada NO es pendiente)
+  const attemptClose = () => {
+    if (panelRef.current?.querySelector('[data-unsaved="true"]')) {
+      setConfirmClose(true)
+      return
+    }
+    setConfirmClose(false)
+    setSettingsOpen(false)
+  }
+
+  // Foco inicial (y restauración al elemento que abrió el panel)
+  useEffect(() => {
+    restoreRef.current = document.activeElement as HTMLElement | null
+    panelRef.current?.focus()
+    return () => restoreRef.current?.focus?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      // Esc sobre la confirmación = seguir editando (cierra el aviso)
+      if (confirmClose) {
+        setConfirmClose(false)
+        panelRef.current?.focus()
+        return
+      }
+      attemptClose()
+      return
+    }
+    if (e.key !== 'Tab') return
+    // Trampa de foco: Tab/Shift+Tab ciclan DENTRO del panel
+    const root = panelRef.current
+    if (!root) return
+    const focusables = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)]
+    if (focusables.length === 0) {
+      e.preventDefault()
+      root.focus()
+      return
+    }
+    const first = focusables[0]
+    const last = focusables[focusables.length - 1]
+    const active = document.activeElement
+    if (!(active instanceof HTMLElement) || !root.contains(active)) {
+      e.preventDefault()
+      first.focus()
+      return
+    }
+    if (e.shiftKey && active === first) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <div className="border-b border-aether-border px-6 py-4">
-        <h1 className="text-base font-semibold text-aether-text">{t('settings.title')}</h1>
-        <p className="mt-1 text-[13px] text-aether-text-dim">{t('settings.subtitle')}</p>
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <div className="w-56 shrink-0 border-r border-aether-border p-2">
+    // z-40: por debajo de CommandPalette (50), TermsDialog (100) y
+    // UpdateOverlay (200) — los tres deben poder abrirse POR ENCIMA
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+      onMouseDown={attemptClose}
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('settings.title')}
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={onKeyDown}
+        className="flex h-[85vh] w-[92vw] max-w-5xl flex-col overflow-hidden rounded-xl border border-white/10 bg-aether-surface/85 shadow-2xl outline-none backdrop-blur-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-aether-border px-6 py-4">
+          <div>
+            <h1 className="text-base font-semibold text-aether-text">{t('settings.title')}</h1>
+            <p className="mt-1 text-[13px] text-aether-text-dim">{t('settings.subtitle')}</p>
+          </div>
           <button
-            onClick={() => setSection('general')}
-            className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
-              section === 'general'
-                ? 'bg-aether-accent/20 text-white'
-                : 'text-aether-text hover:bg-white/5'
-            }`}
+            onClick={attemptClose}
+            title={t('settings.close')}
+            className="rounded px-2 py-1 text-[14px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text"
           >
-            ⚙️ {t('settings.general')}
-          </button>
-          <button
-            onClick={() => setSection('providers')}
-            className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
-              section === 'providers'
-                ? 'bg-aether-accent/20 text-white'
-                : 'text-aether-text hover:bg-white/5'
-            }`}
-          >
-            🔌 {t('settings.providers')}
-          </button>
-          <button
-            onClick={() => setSection('permissions')}
-            className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
-              section === 'permissions'
-                ? 'bg-aether-accent/20 text-white'
-                : 'text-aether-text hover:bg-white/5'
-            }`}
-          >
-            🔐 {t('perm.title')}
-          </button>
-          <button
-            onClick={() => setSection('about')}
-            className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
-              section === 'about'
-                ? 'bg-aether-accent/20 text-white'
-                : 'text-aether-text hover:bg-white/5'
-            }`}
-          >
-            ℹ️ {t('settings.about')}
+            ✕
           </button>
         </div>
-        {section === 'general' ? (
-          <GeneralSection />
-        ) : section === 'permissions' ? (
-          <PermissionsSection />
-        ) : section === 'about' ? (
-          <AboutSection />
-        ) : (
-          <ProvidersSection />
+
+        {confirmClose && (
+          <div className="border-b border-amber-500/30 bg-amber-500/10 px-6 py-3">
+            <p className="text-[13px] text-amber-300">{t('settings.closeConfirmBody')}</p>
+            <div className="mt-2 flex gap-2">
+              <button
+                onClick={() => setSettingsOpen(false)}
+                className="rounded border border-amber-500/50 px-3 py-1.5 text-[12px] font-medium text-amber-300 hover:bg-amber-500/20"
+              >
+                {t('settings.closeDiscard')}
+              </button>
+              <button
+                onClick={() => {
+                  setConfirmClose(false)
+                  panelRef.current?.focus()
+                }}
+                className="rounded border border-aether-border px-3 py-1.5 text-[12px] text-aether-text-dim hover:bg-white/5"
+              >
+                {t('settings.closeKeep')}
+              </button>
+            </div>
+          </div>
         )}
+
+        <div className="flex min-h-0 flex-1">
+          <div className="w-56 shrink-0 border-r border-aether-border p-2">
+            <button
+              onClick={() => setSection('general')}
+              className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
+                section === 'general'
+                  ? 'bg-aether-accent/20 text-white'
+                  : 'text-aether-text hover:bg-white/5'
+              }`}
+            >
+              ⚙️ {t('settings.general')}
+            </button>
+            <button
+              onClick={() => setSection('providers')}
+              className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
+                section === 'providers'
+                  ? 'bg-aether-accent/20 text-white'
+                  : 'text-aether-text hover:bg-white/5'
+              }`}
+            >
+              🔌 {t('settings.providers')}
+            </button>
+            <button
+              onClick={() => setSection('permissions')}
+              className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
+                section === 'permissions'
+                  ? 'bg-aether-accent/20 text-white'
+                  : 'text-aether-text hover:bg-white/5'
+              }`}
+            >
+              🔐 {t('perm.title')}
+            </button>
+            <button
+              onClick={() => setSection('about')}
+              className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
+                section === 'about'
+                  ? 'bg-aether-accent/20 text-white'
+                  : 'text-aether-text hover:bg-white/5'
+              }`}
+            >
+              ℹ️ {t('settings.about')}
+            </button>
+          </div>
+          {section === 'general' ? (
+            <GeneralSection />
+          ) : section === 'permissions' ? (
+            <PermissionsSection />
+          ) : section === 'about' ? (
+            <AboutSection />
+          ) : (
+            <ProvidersSection />
+          )}
+        </div>
       </div>
     </div>
   )
@@ -373,6 +498,9 @@ function CustomBaseUrlSection({ savedUrl }: { savedUrl: string }) {
             setSaved(false)
             setKeyRemoved(false)
           }}
+          // Pendiente si difiere de lo YA guardado (tras guardar + refresh
+          // de proveedores el input queda igual a savedUrl → no pendiente)
+          data-unsaved={urlInput.trim() !== (savedUrl ?? '').trim() ? 'true' : undefined}
           placeholder={t('settings.customUrlHint')}
           className="flex-1 rounded border border-aether-border bg-aether-bg px-3 py-1.5 font-mono text-[13px] text-aether-text outline-none placeholder:text-aether-text-dim focus:border-aether-accent"
         />
@@ -523,6 +651,7 @@ function ProviderDetail({ provider }: { provider: ProviderInfo }) {
                 type="password"
                 value={apiKeyInput}
                 onChange={(e) => setApiKeyInput(e.target.value)}
+                data-unsaved={apiKeyInput.trim() !== '' ? 'true' : undefined}
                 placeholder={t('settings.pasteKey')}
                 className="flex-1 rounded border border-aether-border bg-aether-bg px-3 py-1.5 font-mono text-[13px] text-aether-text outline-none placeholder:text-aether-text-dim focus:border-aether-accent"
               />
