@@ -4,6 +4,7 @@ mod commands;
 mod commands_ai;
 mod pty;
 mod secrets;
+mod web;
 
 use tauri::Manager;
 
@@ -65,6 +66,7 @@ pub fn run() {
             pty::terminal_write,
             pty::terminal_resize,
             pty::terminal_kill,
+            web::web_search,
         ])
         // Respaldo OBLIGATORIO (Parte 3, v0.4.0): la ventana nace oculta y el
         // frontend la muestra al primer render; si el frontend no lo consigue
