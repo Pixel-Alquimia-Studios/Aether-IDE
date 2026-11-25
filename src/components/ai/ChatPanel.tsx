@@ -748,9 +748,15 @@ const openSettings = useUiStore((s) => s.openSettings)
               ⚠ {t('chat.confirmRequired')} —{' '}
               {pendingApproval.kind === 'write_file'
                 ? t('chat.approvalWrite')
-                : t('chat.approvalCommand')}
+                : pendingApproval.kind === 'fetch_url'
+                  ? t('chat.approvalFetchUrl')
+                  : t('chat.approvalCommand')}
             </p>
-            {pendingApproval.kind === 'write_file' ? (
+            {pendingApproval.kind === 'fetch_url' ? (
+              <p className="mt-1 break-all font-mono text-[11px] text-aether-text">
+                {pendingApproval.url}
+              </p>
+            ) : pendingApproval.kind === 'write_file' ? (
               <>
                 <p className="mt-1 break-all font-mono text-[11px] text-aether-text">
                   {formatDisplayPath(pendingApproval.path)}

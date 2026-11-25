@@ -59,10 +59,12 @@ const estimateTokens = (value: unknown): number => {
 
 /** Detalle completo de la acción pendiente (lo que el usuario debe ver ANTES de aprobar) */
 export interface PendingApproval {
-  kind: 'write_file' | 'execute_command'
+  kind: 'write_file' | 'execute_command' | 'fetch_url'
   path?: string
   content?: string
   command?: string
+  /** Solo fetch_url: la URL fuera de la allowlist que pide descargar */
+  url?: string
   /** Solo true para write_file: ofrece "Aprobar y permitir en este workspace" */
   allowWorkspace?: boolean
 }

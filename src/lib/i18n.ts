@@ -222,6 +222,7 @@ const en = {
   'chat.authRejected':
     'Provider {nombre} rejected authentication (HTTP {codigo}). Check your API key and the model permissions.',
   'chat.openSettings': 'Open Settings',
+  'chat.approvalFetchUrl': 'download content from a URL outside the allowed domains',
   'findings.unverified':
     'The subagent read no files; this result is not a reliable review.',
   'findings.partial': 'Partial review: read {read} of {total} code files',
@@ -495,6 +496,7 @@ const es: Record<TranslationKey, string> = {
   'chat.authRejected':
     'El proveedor {nombre} rechazó la autenticación (HTTP {codigo}). Revisa tu API key y los permisos del modelo.',
   'chat.openSettings': 'Abrir Ajustes',
+  'chat.approvalFetchUrl': 'descargar contenido de una URL fuera de los dominios permitidos',
   'findings.unverified':
     'El subagente no leyó ningún archivo; este resultado no es una revisión fiable.',
   'findings.partial': 'Revisión parcial: {read} de {total} archivos de código leídos',

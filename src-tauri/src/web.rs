@@ -11,6 +11,7 @@
 //! - Todo pasa por Rust: la CSP del webview no se toca.
 
 use std::future::Future;
+use std::net::ToSocketAddrs;
 use std::time::Duration;
 
 use futures_util::future::join_all;
@@ -463,9 +464,7 @@ pub async fn web_search(
 
     let mut futures: Vec<
         std::pin::Pin<
-            Box<
-                dyn Future<Output = (&'static str, Result<Vec<SearchResult>, String>)> + Send,
-            >,
+            Box<dyn Future<Output = (&'static str, Result<Vec<SearchResult>, String>)> + Send>,
         >,
     > = Vec::new();
     for source in &sources {
@@ -512,12 +511,296 @@ pub async fn web_search(
         }
     }
     if results.is_empty() && !errors.is_empty() {
-        return Err(format!(
-            "Todas las fuentes fallaron: {}",
-            errors.join(" | ")
-        ));
+        return Err(format!("Todas las fuentes fallaron: {}", errors.join(" | ")));
     }
     Ok(results)
+}
+
+// ==================== fetch_url (Paso 5b) ====================
+
+/// Máximo de bytes del cuerpo (el contenido viaja al contexto del modelo)
+const MAX_FETCH_BYTES: usize = 256 * 1024;
+/// Redirecciones máximas (se siguen MANUALMENTE para re-validar cada salto)
+const MAX_REDIRECTS: usize = 3;
+/// Dominios sin confirmación (match exacto o subdominio REAL — nunca por
+/// sufijo de texto, que dejaría pasar "evil-wikipedia.org")
+const FETCH_ALLOWED_HOSTS: &[&str] = &["wikipedia.org", "npmjs.org", "pypi.org", "nodejs.org"];
+
+/// Resultado de fetch_url: texto ya convertido (HTML → texto plano)
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FetchResult {
+    /// URL FINAL (tras redirecciones)
+    pub url: String,
+    pub status: u16,
+    pub content_type: String,
+    pub text: String,
+    /// true si el cuerpo se cortó al llegar a MAX_FETCH_BYTES
+    pub truncated: bool,
+}
+
+/// ¿El host está en la allowlist? Comparación por host exacto o subdominio
+/// real (host == d || host ends_with ".d") — "evil-wikipedia.org" NO pasa
+fn fetch_url_allowlisted(host: &str) -> bool {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    FETCH_ALLOWED_HOSTS
+        .iter()
+        .any(|d| host == *d || host.ends_with(&format!(".{d}")))
+}
+
+/// Valida la forma de la URL (SIN red ni DNS — eso lo hace validate_and_pin).
+/// - Solo HTTPS (el contenido web viaja al contexto del modelo: cifrado obligatorio)
+/// - Sin userinfo (user:pass@host)
+/// - Host en forma canónica: rechaza decimales/octales no canónicos
+///   (2130706433, 0177.0.0.1) y hex (0x7f…) que apuntarían a IPs locales
+/// - Fragmento eliminado (nunca se envía al servidor)
+fn validate_fetch_url(raw: &str) -> Result<reqwest::Url, String> {
+    let url =
+        reqwest::Url::parse(raw.trim()).map_err(|e| format!("URL inválida: {e}"))?;
+    if url.scheme() != "https" {
+        return Err(format!(
+            "Esquema no permitido: '{}'. fetch_url solo acepta https.",
+            url.scheme()
+        ));
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("No se permiten credenciales en la URL (user:pass@host).".to_string());
+    }
+    let Some(host) = url.host_str() else {
+        return Err("La URL debe incluir un host".to_string());
+    };
+    let host = host.to_ascii_lowercase();
+
+    let v4 = host.parse::<std::net::Ipv4Addr>().ok();
+    let v6 = host
+        .trim_matches(|c| c == '[' || c == ']')
+        .parse::<std::net::Ipv6Addr>()
+        .ok();
+
+    // IP literal (canónica O normalizada por el parser de URLs — el crate
+    // `url` convierte "2130706433" y "0x7f.0.0.1" a su IPv4): se bloquea
+    // AQUÍ MISMO si cae en rangos privados/reservados, antes de cualquier red
+    if let Some(ip) = v4.map(std::net::IpAddr::V4).or_else(|| v6.map(std::net::IpAddr::V6)) {
+        ip_allowed(ip)?;
+    }
+
+    if v4.is_none() && v6.is_none() {
+        // No es una IP canónica: rechaza las FORMAS numéricas que algún
+        // resolvedor podría interpretar como IP (decimal "2130706433",
+        // octal "0177.0.0.1" → solo dígitos y puntos; hex → prefijo 0x)
+        let digits_and_dots = !host.is_empty() && host.chars().all(|c| c.is_ascii_digit() || c == '.');
+        let hex_prefixed = host.starts_with("0x") || host.starts_with("0X");
+        if digits_and_dots || hex_prefixed {
+            return Err(
+                "Host en forma numérica no canónica (decimal/octal/hex) no permitido: es una forma clásica de evasión de filtros".to_string(),
+            );
+        }
+    }
+    let mut clean = url.clone();
+    clean.set_fragment(None);
+    Ok(clean)
+}
+
+/// Blocklist de IPs privadas/reservadas (v4 y v6, incluidas las mapeadas
+/// ::ffff:x.x.x.x). TODA IP a la que resuelva el host debe pasar.
+fn ip_allowed(ip: std::net::IpAddr) -> Result<(), String> {
+    match ip {
+        std::net::IpAddr::V4(v4) => {
+            let o = v4.octets();
+            let blocked = o[0] == 0 // "this network"
+                || o[0] == 10 // privada 10/8
+                || o[0] == 127 // loopback
+                || (o[0] == 100 && (64..=127).contains(&o[1])) // CGNAT 100.64/10
+                || (o[0] == 169 && o[1] == 254) // link-local
+                || (o[0] == 172 && (16..=31).contains(&o[1])) // privada 172.16/12
+                || (o[0] == 192 && o[1] == 168) // privada 192.168/16
+                || (o[0] == 192 && o[1] == 0 && o[2] == 0) // 192.0.0.0/24
+                || (o[0] == 198 && (18..=19).contains(&o[1])) // benchmark 198.18/15
+                || o[0] >= 224; // multicast + reservado + broadcast
+            if blocked {
+                return Err(format!(
+                    "La URL resuelve a una IP no pública ({v4}) — loopback, redes privadas y rangos reservados están bloqueados"
+                ));
+            }
+            Ok(())
+        }
+        std::net::IpAddr::V6(v6) => {
+            // IPv4-mapeada (::ffff:a.b.c.d): se valida la v4 embebida
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return ip_allowed(std::net::IpAddr::V4(v4));
+            }
+            let seg = v6.segments();
+            let blocked = v6.is_loopback() // ::1
+                || v6.is_unspecified() // ::
+                || (seg[0] & 0xffc0) == 0xfe80 // link-local fe80::/10
+                || (seg[0] & 0xffc0) == 0xfc00 // ULA fc00::/7
+                || (seg[0] & 0xff00) == 0xff00 // multicast ff00::/8
+                || seg[0] == 0x2002 // 6to4 (embute IPv4 en el host público)
+                || seg[0] == 0x2001 && seg[1] == 0; // Teredo 2001::/32
+            if blocked {
+                return Err(format!(
+                    "La URL resuelve a una IPv6 no pública ({v6}) — loopback, link-local, ULA y multicast están bloqueados"
+                ));
+            }
+            Ok(())
+        }
+    }
+}
+
+/// Resuelve el host por DNS, valida TODAS las IPs resultantes y devuelve un
+/// cliente con la IP PINADA (reqwest usará NUESTRA resolución: un DNS que
+/// rote entre validación y conexión no puede redirigirnos a una IP privada
+/// — anti DNS-rebinding sin TOCTOU).
+fn validate_and_pin(url: &reqwest::Url) -> Result<reqwest::Client, String> {
+    let Some(host) = url.host_str() else {
+        return Err("La URL debe incluir un host".to_string());
+    };
+    let bare_host = host.trim_matches(|c| c == '[' || c == ']').to_string();
+    let port = url.port_or_known_default().unwrap_or(443);
+
+    // Si el host YA es una IP literal, no hay DNS: validar directo
+    if let Ok(ip) = bare_host.parse::<std::net::IpAddr>() {
+        ip_allowed(ip)?;
+    }
+
+    let addrs: Vec<std::net::SocketAddr> = (bare_host.as_str(), port)
+        .to_socket_addrs()
+        .map_err(|e| format!("No se pudo resolver '{bare_host}': {e}"))?
+        .collect();
+    if addrs.is_empty() {
+        return Err(format!("El host '{bare_host}' no resolvió a ninguna dirección"));
+    }
+    for addr in &addrs {
+        ip_allowed(addr.ip())?;
+    }
+
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(15))
+        .user_agent("aether-ide")
+        .resolve(&bare_host, addrs[0])
+        .build()
+        .map_err(|e| format!("No se pudo construir el cliente HTTP: {e}"))
+}
+
+/// MIME aceptado: text/html, text/plain, application/json (con cualquier
+/// charset/parámetro). Otra cosa (imágenes, binarios, HTML filtrado como
+/// application/octet-stream…) se rechaza
+fn mime_allowed(content_type: &str) -> Result<String, String> {
+    let mime = content_type.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+    if matches!(mime.as_str(), "text/html" | "text/plain" | "application/json") {
+        Ok(mime)
+    } else {
+        Err(format!(
+            "Content-Type no permitido: '{mime}'. fetch_url solo acepta text/html, text/plain y application/json"
+        ))
+    }
+}
+
+/// Descarga una URL pública y devuelve su contenido como TEXTO (HTML →
+/// texto plano). Redirecciones seguidas MANUALMENTE (máx 3) re-validando en
+/// cada salto: esquema, forma del host, DNS fresco + IP pin y blocklist.
+/// Además, cada salto debe caer en la allowlist o en el host ORIGINAL
+/// (una redirección de dominio confirmado hacia otro dominio arbitrario se
+/// rechaza — anti open-redirect).
+#[tauri::command]
+pub async fn fetch_url(url: String) -> Result<FetchResult, String> {
+    let original = validate_fetch_url(&url)?;
+    let original_host = original
+        .host_str()
+        .unwrap_or("")
+        .trim_matches(|c| c == '[' || c == ']')
+        .to_ascii_lowercase();
+
+    let mut current = original;
+    for hop in 0..=MAX_REDIRECTS {
+        // Si no es el primer salto, el destino debe ser allowlist u host original
+        if hop > 0 {
+            let hop_host = current
+                .host_str()
+                .unwrap_or("")
+                .trim_matches(|c| c == '[' || c == ']')
+                .to_ascii_lowercase();
+            if !fetch_url_allowlisted(&hop_host) && hop_host != original_host {
+                return Err(format!(
+                    "Redirección a un dominio no permitido ('{hop_host}'): los saltos deben quedarse en la allowlist o en el host original. Si necesitas esa URL, pídela explícitamente con fetch_url."
+                ));
+            }
+        }
+        let client = validate_and_pin(&current)?;
+        let resp = client
+            .get(current.clone())
+            .header("Accept", "text/html, text/plain, application/json")
+            .send()
+            .await
+            .map_err(|e| format!("Error de red: {e}"))?;
+
+        if resp.status().is_redirection() {
+            if hop == MAX_REDIRECTS {
+                return Err(format!("Demasiadas redirecciones (máximo {MAX_REDIRECTS})"));
+            }
+            let Some(location) = resp.headers().get(reqwest::header::LOCATION) else {
+                return Err(format!(
+                    "Redirección HTTP {} sin cabecera Location",
+                    resp.status()
+                ));
+            };
+            let location = location
+                .to_str()
+                .map_err(|_| "Cabecera Location con bytes no UTF-8".to_string())?
+                .to_string();
+            // join resuelve relativas contra la URL actual
+            current = current
+                .join(&location)
+                .map_err(|e| format!("Redirección inválida ('{location}'): {e}"))?;
+            current.set_fragment(None);
+            continue;
+        }
+
+        let status = resp.status().as_u16();
+        let content_type = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        let mime = mime_allowed(&content_type)?;
+
+        // Cuerpo con tope: sin confiar en content-length (puede faltar o mentir)
+        let mut body: Vec<u8> = Vec::new();
+        let mut truncated = false;
+        let mut resp = resp;
+        while let Some(chunk) = resp.chunk().await.map_err(|e| format!("Error leyendo el cuerpo: {e}"))? {
+            if body.len() + chunk.len() > MAX_FETCH_BYTES {
+                truncated = true;
+                break;
+            }
+            body.extend_from_slice(&chunk);
+        }
+        let raw = String::from_utf8_lossy(&body).to_string();
+        let text = if mime == "text/html" { html_to_text(&raw) } else { raw };
+
+        return Ok(FetchResult {
+            url: current.to_string(),
+            status,
+            content_type: mime,
+            text,
+            truncated,
+        });
+    }
+    unreachable!("el bucle de redirecciones siempre retorna dentro de MAX_REDIRECTS+1 saltos")
+}
+
+/// ¿Esta URL necesita confirmación del usuario? (los hosts FUERA de la
+/// allowlist piden confirmación antes de descargar). URL inválida → error
+/// (runTool lo muestra sin preguntar).
+#[tauri::command]
+pub fn fetch_url_requires_confirmation(url: String) -> Result<bool, String> {
+    let url = validate_fetch_url(&url)?;
+    let host = url
+        .host_str()
+        .ok_or_else(|| "La URL debe incluir un host".to_string())?;
+    Ok(!fetch_url_allowlisted(host))
 }
 
 #[cfg(test)]
@@ -585,5 +868,128 @@ mod tests {
     fn entidades_largas_no_se_tragan_texto() {
         // & sin ; a más de 10 chars: se conserva el & y el texto sigue
         assert_eq!(html_to_text("a &superlargaentidad b"), "a &superlargaentidad b");
+    }
+
+    // ---- fetch_url: validación de URL (Paso 5b) ----
+
+    #[test]
+    fn fetch_url_solo_https() {
+        assert!(validate_fetch_url("https://ejemplo.com/doc").is_ok());
+        assert!(validate_fetch_url("http://ejemplo.com/doc").is_err());
+        assert!(validate_fetch_url("ftp://ejemplo.com/doc").is_err());
+        assert!(validate_fetch_url("file:///etc/passwd").is_err());
+    }
+
+    #[test]
+    fn fetch_url_sin_userinfo() {
+        let err = validate_fetch_url("https://user:pass@ejemplo.com/doc").unwrap_err();
+        assert!(err.contains("credenciales"), "{err}");
+    }
+
+    #[test]
+    fn fetch_url_rechaza_formas_numericas_no_canonicas() {
+        // decimal puro (127.0.0.1 = 2130706433)
+        assert!(validate_fetch_url("https://2130706433/").is_err());
+        // octal con ceros a la izquierda
+        assert!(validate_fetch_url("https://0177.0.0.1/").is_err());
+        // hex con prefijo 0x
+        assert!(validate_fetch_url("https://0x7f.0.0.1/").is_err());
+        assert!(validate_fetch_url("https://0x7f000001/").is_err());
+        // dominios normales sí pasan
+        assert!(validate_fetch_url("https://deadbeef.art/").is_ok());
+        assert!(validate_fetch_url("https://es.wikipedia.org/wiki/Rust").is_ok());
+    }
+
+    #[test]
+    fn fetch_url_ip_literal_canonica_pasa_la_validacion_de_forma() {
+        // una IP PÚBLICA en forma canónica es válida en forma (el bloque de
+        // IPs se aplica al resolver/pinear)
+        assert!(validate_fetch_url("https://93.184.216.34/doc").is_ok());
+        // el fragmento se elimina
+        let clean = validate_fetch_url("https://ejemplo.com/doc#seccion").unwrap();
+        assert!(clean.fragment().is_none());
+    }
+
+    #[test]
+    fn fetch_ip_blocklist_v4() {
+        use std::net::IpAddr;
+        assert!(ip_allowed(IpAddr::V4("127.0.0.1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V4("10.1.2.3".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V4("172.16.0.1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V4("192.168.1.1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V4("169.254.1.1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V4("100.64.0.1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V4("224.0.0.1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V4("0.0.0.0".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V4("93.184.216.34".parse().unwrap())).is_ok());
+        assert!(ip_allowed(IpAddr::V4("8.8.8.8".parse().unwrap())).is_ok());
+        // 172.32.x NO es privada (16..=31 solo cubre /12)
+        assert!(ip_allowed(IpAddr::V4("172.32.0.1".parse().unwrap())).is_ok());
+    }
+
+    #[test]
+    fn fetch_ip_blocklist_v6_y_mapeadas() {
+        use std::net::IpAddr;
+        assert!(ip_allowed(IpAddr::V6("::1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V6("::".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V6("fe80::1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V6("fc00::1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V6("ff02::1".parse().unwrap())).is_err());
+        // IPv4-mapeada: la v4 embebida manda
+        assert!(ip_allowed(IpAddr::V6("::ffff:127.0.0.1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V6("::ffff:10.0.0.1".parse().unwrap())).is_err());
+        assert!(ip_allowed(IpAddr::V6("::ffff:93.184.216.34".parse().unwrap())).is_ok());
+        // IPv6 pública global
+        assert!(ip_allowed(IpAddr::V6("2606:2800:220:1:248:1893:25c8:1946".parse().unwrap())).is_ok());
+    }
+
+    #[test]
+    fn fetch_allowlist_exacta_o_subdominio_real() {
+        assert!(fetch_url_allowlisted("wikipedia.org"));
+        assert!(fetch_url_allowlisted("es.wikipedia.org"));
+        assert!(fetch_url_allowlisted("en.m.wikipedia.org"));
+        assert!(fetch_url_allowlisted("registry.npmjs.org"));
+        assert!(fetch_url_allowlisted("npmjs.org"));
+        assert!(fetch_url_allowlisted("pypi.org"));
+        assert!(fetch_url_allowlisted("nodejs.org"));
+        // sufijo de TEXTO no pasa (anti evil-wikipedia.org)
+        assert!(!fetch_url_allowlisted("evil-wikipedia.org"));
+        assert!(!fetch_url_allowlisted("notwikipedia.org"));
+        // wikipedia.org en el MEDIO tampoco
+        assert!(!fetch_url_allowlisted("wikipedia.org.evil.com"));
+        assert!(!fetch_url_allowlisted("evil.com"));
+        // trailing dot se normaliza
+        assert!(fetch_url_allowlisted("es.wikipedia.org."));
+        // case-insensitive
+        assert!(fetch_url_allowlisted("ES.Wikipedia.ORG"));
+    }
+
+    #[test]
+    fn fetch_mime_estricto() {
+        assert_eq!(mime_allowed("text/html; charset=utf-8").unwrap(), "text/html");
+        assert_eq!(mime_allowed("text/plain").unwrap(), "text/plain");
+        assert_eq!(mime_allowed("application/json; charset=utf-8").unwrap(), "application/json");
+        assert_eq!(mime_allowed("TEXT/HTML").unwrap(), "text/html");
+        assert!(mime_allowed("application/octet-stream").is_err());
+        assert!(mime_allowed("image/png").is_err());
+        assert!(mime_allowed("text/xml").is_err());
+        assert!(mime_allowed("application/ld+json").is_err());
+        assert!(mime_allowed("").is_err());
+    }
+
+    #[test]
+    fn fetch_requires_confirmation_usa_la_allowlist() {
+        // la validación de forma + allowlist: la confirmación se decide en el
+        // frontend con ESTE comando (no hay UI en Rust)
+        assert_eq!(
+            fetch_url_requires_confirmation("https://es.wikipedia.org/wiki/Rust".to_string()).unwrap(),
+            false
+        );
+        assert_eq!(
+            fetch_url_requires_confirmation("https://ejemplo.com/pagina".to_string()).unwrap(),
+            true
+        );
+        // URL inválida → error (sin red, sin pregunta)
+        assert!(fetch_url_requires_confirmation("http://ejemplo.com".to_string()).is_err());
     }
 }

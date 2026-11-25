@@ -67,6 +67,8 @@ pub fn run() {
             pty::terminal_resize,
             pty::terminal_kill,
             web::web_search,
+            web::fetch_url,
+            web::fetch_url_requires_confirmation,
         ])
         // Respaldo OBLIGATORIO (Parte 3, v0.4.0): la ventana nace oculta y el
         // frontend la muestra al primer render; si el frontend no lo consigue
