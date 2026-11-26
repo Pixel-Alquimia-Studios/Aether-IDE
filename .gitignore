@@ -38,7 +38,11 @@ ECC-main/
 # Previews de brand assets (generados, no versionados)
 .brand-previews/
 
-# Claves privadas del updater
+# Claves privadas del updater Y de firma de paquetes
 keys/
 *.key
 !*.key.pub
+
+# Fuentes originales de los paquetes (Paso 7): solo el conversor las lee
+# en local; a GitHub solo van los zips construidos + index.json firmado
+Packages-downloadable/_sources/

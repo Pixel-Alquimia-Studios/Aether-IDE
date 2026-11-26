@@ -33,6 +33,10 @@ export default defineConfig({
         '**/aether-workspace/**',
         '**/ECC-main/**',
         '**/ui-ux-pro-max-skill-main/**',
+        // Evita recargas/EBUSY al probar el agente contra fixtures y al
+        // construir los paquetes descargables (Paso 7)
+        '**/scripts/fixtures/**',
+        '**/Packages-downloadable/**',
       ],
     },
   },
