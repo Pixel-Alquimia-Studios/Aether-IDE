@@ -322,6 +322,9 @@ export async function runTool(
         const lines = results.map(
           (r, i) => `${i + 1}. [${r.source}] ${r.title}\n   URL: ${r.url}\n   ${r.snippet}`,
         )
+        // Tainting: el turno consumió contenido web → auto-aprobación
+        // suspendida para write_file/execute_command hasta el próximo turno
+        useAgentStore.setState({ webTainted: true })
         return wrapWebContent(`source="web_search" query="${query}"`, lines.join('\n\n'))
       }
       case 'fetch_url': {
@@ -349,6 +352,9 @@ export async function runTool(
         }>('fetch_url', { url })
         const header = `[HTTP ${result.status} — ${result.contentType}${result.truncated ? ' — TRUNCADO (máx 256 KB)' : ''} — URL final: ${result.url}]`
         const body = result.text.trim() === '' ? '(sin contenido de texto)' : result.text
+        // Tainting: el turno consumió contenido web → auto-aprobación
+        // suspendida para write_file/execute_command hasta el próximo turno
+        useAgentStore.setState({ webTainted: true })
         return wrapWebContent(`source="fetch_url" url="${url}"`, `${header}\n${body}`)
       }
       case 'write_file': {
@@ -367,7 +373,11 @@ export async function runTool(
         // protegida, se salta el diálogo (con marcador "auto" en el timeline)
         const relativePath = path.replace(/^\\\\\?\\/, '').replace(/[\\/]+/g, '/').replace(workspaceRoot.replace(/[\\/]+/g, '/').toLowerCase() + '/', '')
         const decision = evaluatePermission('write_file', workspaceRoot, { relativePath })
-        if (!decision.auto) {
+        // Tainting (Paso 5c): con contenido web en el turno, la aprobación
+        // automática queda SUSPENDIDA — siempre diálogo, aunque haya
+        // permisos de workspace guardados
+        const tainted = useAgentStore.getState().webTainted
+        if (!decision.auto || tainted) {
           const approved = await useAgentStore.getState().requestApproval({
             kind: 'write_file',
             path,
@@ -405,7 +415,10 @@ export async function runTool(
         // Lote C: evaluación de permisos — en 'safe' SOLO comandos de la
         // allowlist se auto-ejecutan; el resto y en 'ask' → diálogo
         const execDecision = evaluatePermission('execute_command', workspaceRoot, { command })
-        if (!execDecision.auto) {
+        // Tainting (Paso 5c): con contenido web en el turno, la aprobación
+        // automática (incluidos los comandos 'safe') queda SUSPENDIDA
+        const tainted = useAgentStore.getState().webTainted
+        if (!execDecision.auto || tainted) {
           const approved = await useAgentStore.getState().requestApproval({
             kind: 'execute_command',
             command,

@@ -27,6 +27,11 @@ const ALLOWED_AGENT_COMMANDS = new Set([
   'file_exists',
   'write_file',
   'execute_command',
+  // v0.5.0 (Paso 5): herramientas web de SOLO LECTURA — Rust las valida
+  // (allowlist, blocklist de IPs, MIME) y jamás tocan keys ni la URL custom
+  'web_search',
+  'fetch_url',
+  'fetch_url_requires_confirmation',
 ])
 check('tools.ts invoca comandos', invoked.length >= 6, JSON.stringify(invoked))
 for (const cmd of invoked) {
@@ -54,19 +59,22 @@ for (const f of agentFiles) {
   }
 }
 
-// 3. AGENT_TOOLS es una lista cerrada con las 6 tools conocidas
+// 3. AGENT_TOOLS es una lista cerrada con las 8 tools conocidas (6 de
+//    FS/comandos + 2 web de solo lectura, v0.5.0)
 //    (se extraen por regex del source: el archivo usa alias "@/..." que node
 //    no resuelve, así que no se importa directamente)
 const toolNames = [...toolsSrc.matchAll(/^\s+name: '([a-z_]+)',$/gm)].map((m) => m[1]).sort()
 check(
-  'AGENT_TOOLS = 6 tools de solo FS/comandos',
+  'AGENT_TOOLS = 8 tools (FS/comandos + web read-only)',
   JSON.stringify(toolNames) ===
     JSON.stringify([
       'design_search',
       'execute_command',
+      'fetch_url',
       'list_directory',
       'read_file',
       'search_files',
+      'web_search',
       'write_file',
     ]),
   JSON.stringify(toolNames),
