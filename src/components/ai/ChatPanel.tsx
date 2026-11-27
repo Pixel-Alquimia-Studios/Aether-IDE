@@ -843,7 +843,7 @@ const openSettings = useUiStore((s) => s.openSettings)
 
         {/* Menú flotante de comandos "/" */}
         {slashQuery !== null && (
-          <div className="absolute bottom-full left-2 z-50 mb-1 max-h-64 w-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-aether-border bg-aether-surface/90 shadow-2xl backdrop-blur-xl">
+          <div className="absolute bottom-full left-2 z-30 mb-1 max-h-64 w-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-aether-border bg-aether-surface/90 shadow-2xl backdrop-blur-xl">
             <p className="border-b border-aether-border px-3 py-1.5 text-[10px] uppercase tracking-wider text-aether-text-dim">
               {t('chat.commands')}
             </p>
@@ -879,7 +879,7 @@ const openSettings = useUiStore((s) => s.openSettings)
 
         {/* Menú flotante de menciones */}
         {mentionQuery !== null && (
-          <div className="absolute bottom-full left-2 z-50 mb-1 max-h-64 w-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-aether-border bg-aether-surface/90 shadow-2xl backdrop-blur-xl">
+          <div className="absolute bottom-full left-2 z-30 mb-1 max-h-64 w-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-aether-border bg-aether-surface/90 shadow-2xl backdrop-blur-xl">
             {filteredMentionOptions.length === 0 && (
               <p className="px-3 py-2 text-[12px] text-aether-text-dim">Sin coincidencias</p>
             )}
