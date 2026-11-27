@@ -1,0 +1,7 @@
+{
+  "id": "ecc:demo-pack",
+  "name": "Demo Pack",
+  "description": "Paquete mínimo de prueba para la infraestructura de paquetes (Paso 6)",
+  "version": "1.0.0",
+  "minAppVersion": "0.5.0"
+}
