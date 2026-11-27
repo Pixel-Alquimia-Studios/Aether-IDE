@@ -2,6 +2,7 @@ mod ai;
 mod chat_history;
 mod commands;
 mod commands_ai;
+mod commands_packages;
 mod pty;
 mod secrets;
 mod web;
@@ -69,6 +70,11 @@ pub fn run() {
             web::web_search,
             web::fetch_url,
             web::fetch_url_requires_confirmation,
+            commands_packages::packages_list_installed,
+            commands_packages::packages_install,
+            commands_packages::packages_uninstall,
+            commands_packages::packages_read_file,
+            commands_packages::packages_list_files,
         ])
         // Respaldo OBLIGATORIO (Parte 3, v0.4.0): la ventana nace oculta y el
         // frontend la muestra al primer render; si el frontend no lo consigue
