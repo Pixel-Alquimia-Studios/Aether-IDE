@@ -1,4 +1,5 @@
 import { skillsFor } from '@/lib/agent/skills'
+import { getPackageSubagents } from '@/lib/agent/packages'
 import type { AgentFinding } from '@/types/agent'
 
 import auditbotPrompt from '@/resources/subagents/agents/auditbot.md?raw'
@@ -19,7 +20,9 @@ import uxbobotPrompt from '@/resources/subagents/agents/uxbot.md?raw'
 // cacheable de los proveedores con prompt caching.
 
 export interface SubagentDef {
-  id: 'qa' | 'security' | 'audit' | 'ux'
+  /** v0.5.0: string (antes literal union) — los agentes de PAQUETES usan
+   * `ecc:<paquete>/<slash>`; los built-ins conservan 'qa'|'security'|'audit'|'ux' */
+  id: string
   slash: string
   /** Identidad propia del bot (se presenta así en el chat) */
   botName: string
@@ -27,11 +30,10 @@ export interface SubagentDef {
   name: string
   description: string
   /** Construye el system prompt con los lenguajes detectados (fase 4) */
-  /** Construye el system prompt con los lenguajes detectados (fase 4) */
   systemPrompt: (detectedLanguages: ReadonlySet<string>) => string
 }
 
-const FINDINGS_FORMAT = `
+export const FINDINGS_FORMAT = `
 FORMATO DE SALIDA OBLIGATORIO: cuando termines tu análisis, tu respuesta final debe contener:
 1. Un resumen en markdown de lo que analizaste, archivos revisados y conclusiones.
 2. AL FINAL, un bloque de código EXACTO con todos los hallazgos:
@@ -40,7 +42,7 @@ FORMATO DE SALIDA OBLIGATORIO: cuando termines tu análisis, tu respuesta final 
 \`\`\`
 Reglas del bloque: severity SOLO puede ser "critical", "high", "medium" o "low"; "file" es la ruta relativa; "line" es el número de línea si aplica. Si no encuentras nada, emite {"findings":[]}. NO inventes hallazgos: todo debe estar verificado leyendo el código.`
 
-const READ_ONLY_RULES = `REGLAS: eres de SOLO LECTURA — jamás modifiques ni crees archivos. Usa las herramientas de análisis (read_file, search_files, list_directory) para examinar el código REAL antes de opinar. Sé específico: cita archivo y línea.
+export const READ_ONLY_RULES = `REGLAS: eres de SOLO LECTURA — jamás modifiques ni crees archivos. Usa las herramientas de análisis (read_file, search_files, list_directory) para examinar el código REAL antes de opinar. Sé específico: cita archivo y línea.
 
 LECTURA NUMERADA: las lecturas de read_file llegan con las líneas NUMERADAS como "NNN| código" (NNN = número REAL de línea del archivo). Usa esos números EXACTOS en el campo line del hallazgo: no los recalcul ni los estimes, y compruébalos mirando la salida numerada antes de reportar. El código que cites como evidencia va SIN el prefijo "NNN|". El campo line es la PRIMERA línea del problema.
 
@@ -101,12 +103,22 @@ export const SUBAGENTS: SubagentDef[] = [
   },
 ]
 
-/** Detecta un subagente por slash inicial (/qa, /security, /audit, /ux) */
+/**
+ * Todos los subagentes disponibles: los BUILT-INS primero y, tras ellos, los
+ * registrados por paquetes instalados (los built-ins ganan siempre — un
+ * paquete jamás sobrescribe /qa, /security, /audit o /ux).
+ */
+export function getAllSubagents(): SubagentDef[] {
+  return [...SUBAGENTS, ...getPackageSubagents()]
+}
+
+/** Detecta un subagente por slash inicial (/qa, /security, /audit, /ux, …) —
+ *  ahora también los de paquetes instalados */
 export function detectSubagent(text: string): { subagent: SubagentDef; task: string } | null {
-  const match = /^\/(qa|security|audit|ux)\b\s*/i.exec(text.trim())
+  const match = /^\/([a-z0-9-]+)\b\s*/i.exec(text.trim())
   if (!match) return null
-  const id = match[1].toLowerCase() as SubagentDef['id']
-  const subagent = SUBAGENTS.find((s) => s.id === id)
+  const slash = `/${match[1].toLowerCase()}`
+  const subagent = getAllSubagents().find((s) => s.slash.toLowerCase() === slash)
   if (!subagent) return null
   const task = text.trim().slice(match[0].length).trim()
   return { subagent, task: task || `Analiza el workspace con ${subagent.name}.` }

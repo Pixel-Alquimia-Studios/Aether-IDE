@@ -5,7 +5,7 @@ import { FindingsReport } from '@/components/ai/FindingsReport'
 import { MarkdownRenderer } from '@/components/ai/MarkdownRenderer'
 import { ThinkingBlock } from '@/components/ai/ThinkingBlock'
 import { collectTurnIdsFrom, rollbackTurns } from '@/lib/agent/rollback'
-import { CHAT_COMMANDS } from '@/lib/agent/commands'
+import { getChatCommands } from '@/lib/agent/commands'
 import type { ChatCommand } from '@/lib/agent/commands'
 import { detectSubagent, SUBAGENTS } from '@/lib/agent/subagents'
 import { fuzzyScore } from '@/lib/commands/fuzzy'
@@ -213,8 +213,8 @@ const openSettings = useUiStore((s) => s.openSettings)
   // Comandos "/" filtrados difusamente sobre nombre + descripción
   const filteredCommands = useMemo<ChatCommand[]>(() => {
     const q = slashQuery ?? ''
-    if (q === '') return CHAT_COMMANDS
-    return CHAT_COMMANDS.filter((c) => fuzzyScore(q, `${c.name} ${c.description}`) !== null)
+    if (q === '') return getChatCommands()
+    return getChatCommands().filter((c) => fuzzyScore(q, `${c.name} ${c.description}`) !== null)
   }, [slashQuery])
 
   const selectCommand = (cmd: ChatCommand): void => {

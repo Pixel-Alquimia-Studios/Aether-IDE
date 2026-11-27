@@ -29,6 +29,7 @@ import { useGitStore } from '@/stores/gitStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useUpdaterStore } from '@/stores/updaterStore'
 import { useVsxStore } from '@/lib/vsx/materialIcons'
+import { refreshInstalledPackages } from '@/lib/agent/packages'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import { useT } from '@/lib/i18n'
 
@@ -141,6 +142,9 @@ export default function App() {
       // v0.5.0 (Paso 3): re-valida el cache de Material Icon Theme contra
       // Open VSX — si publicaron versión nueva, re-descarga en silencio
       void useVsxStore.getState().refreshIfStale()
+      // v0.5.0 (Paso 6): carga los paquetes instalados (skills/subagentes
+      // runtime — aparecen en el menú / al reiniciar tras instalar)
+      void refreshInstalledPackages()
     })
   }, [])
 

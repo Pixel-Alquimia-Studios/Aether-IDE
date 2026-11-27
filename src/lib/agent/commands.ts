@@ -1,6 +1,11 @@
 // Registro de comandos del chat (fase E, v0.3.0): menú desplegable al
-// escribir "/" en el input. Único punto de verdad — un comando nuevo que se
-// agregue aquí aparece solo en el menú (sin tocar la UI).
+// escribir "/" en el input.
+//
+// v0.5.0 (Paso 6): UNIFICADO con subagents.ts — antes CHAT_COMMANDS
+// duplicaba a mano los datos de SUBAGENTS (doble mantenimiento). Ahora el
+// menú se DERIVA de los SubagentDef (built-ins + paquetes instalados), así
+// que un agente nuevo de un paquete aparece solo en el menú.
+import { getAllSubagents } from '@/lib/agent/subagents'
 
 export interface ChatCommand {
   /** Nombre sin slash: 'qa' → se inserta "/qa " */
@@ -11,35 +16,32 @@ export interface ChatCommand {
   avatarClass: string
   /** Texto exacto a insertar en el input al seleccionar */
   insert: string
+  /** Id del paquete que lo registró (undefined = built-in) */
+  packageId?: string
 }
 
-export const CHAT_COMMANDS: ChatCommand[] = [
-  {
-    name: 'qa',
-    description: 'BugBot: revisión de calidad — bugs, lógica y edge cases',
-    emoji: '🐛',
-    avatarClass: 'bg-rose-500/15 shadow-[0_0_10px_rgba(244,63,94,0.25)]',
-    insert: '/qa',
-  },
-  {
-    name: 'security',
-    description: 'SecBot: auditoría de seguridad ética — vulnerabilidades',
-    emoji: '🛡',
-    avatarClass: 'bg-emerald-500/15 shadow-[0_0_10px_rgba(16,185,129,0.25)]',
-    insert: '/security',
-  },
-  {
-    name: 'audit',
-    description: 'AuditBot: auditoría completa — calidad + seguridad',
-    emoji: '📋',
-    avatarClass: 'bg-amber-500/15 shadow-[0_0_10px_rgba(245,158,11,0.25)]',
-    insert: '/audit',
-  },
-  {
-    name: 'ux',
-    description: 'UxBot: revisión de UI/UX — contraste, foco, responsive',
-    emoji: '🎨',
-    avatarClass: 'bg-violet-500/15 shadow-[0_0_10px_rgba(139,92,246,0.25)]',
-    insert: '/ux',
-  },
-]
+/** Color identitario de los built-ins; los de paquetes usan el violeta neutro */
+const AVATAR_BY_BOT: Record<string, string> = {
+  BugBot: 'bg-rose-500/15 shadow-[0_0_10px_rgba(244,63,94,0.25)]',
+  SecBot: 'bg-emerald-500/15 shadow-[0_0_10px_rgba(16,185,129,0.25)]',
+  AuditBot: 'bg-amber-500/15 shadow-[0_0_10px_rgba(245,158,11,0.25)]',
+  UxBot: 'bg-violet-500/15 shadow-[0_0_10px_rgba(139,92,246,0.25)]',
+}
+const AVATAR_PACKAGE = 'bg-violet-500/10 shadow-[0_0_8px_rgba(139,92,246,0.2)]'
+
+/** Deriva los comandos del menú "/" de los SubagentDef disponibles */
+export function chatCommandsFor(defs: ReturnType<typeof getAllSubagents>): ChatCommand[] {
+  return defs.map((def) => ({
+    name: def.slash.replace(/^\//, ''),
+    description: `${def.botName}: ${def.description}`,
+    emoji: def.emoji,
+    avatarClass: AVATAR_BY_BOT[def.botName] ?? AVATAR_PACKAGE,
+    insert: def.slash,
+    ...(def.id.includes('/') ? { packageId: def.id.split('/')[0] } : {}),
+  }))
+}
+
+/** Comandos "/" ACTUALES: built-ins + los de paquetes instalados */
+export function getChatCommands(): ChatCommand[] {
+  return chatCommandsFor(getAllSubagents())
+}
