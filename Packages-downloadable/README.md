@@ -52,6 +52,23 @@ parte del binario de la app).
    - En la app instalada: Ajustes → Acerca de → Comprobar actualizaciones →
      sigue respondiendo correctamente
 
+## Origen del contenido: Everything Claude Code (ECC)
+
+El paquete `ecc:ecc-suite` se convierte desde
+**[Everything Claude Code (ECC)](https://github.com/affaan-m/ECC)** de
+**Affaan Mustafa** (*“the agent harness operating system”*, v2.2.3, **MIT**).
+
+- **11 subagentes de solo lectura** + **311 skills** convertidos al formato
+  universal de Aether por `scripts/build-packages.mjs`; el detalle de qué
+  entró y qué quedó fuera (y por qué) está en
+  [`conversion-report.md`](conversion-report.md).
+- Los agentes convertidos heredan SIEMPRE las reglas de solo lectura de
+  Aether — ningún contenido de ECC puede escribir archivos.
+- **Agradecimiento:** este paquete existe gracias al trabajo de la comunidad
+  ECC; los prompts y checklists son suyos, adaptados mecánicamente. La
+  licencia y el aviso legal completo están en
+  [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+
 ## Reglas de seguridad del catálogo
 
 - La app SOLO instala tras: descargar `index.json` + su firma, **verificar la

@@ -39,15 +39,40 @@ SOFTWARE.
 
 ---
 
-## affaan-m/ECC
+## Everything Claude Code (ECC) — affaan-m
 
-- **Fuente:** https://github.com/affaan-m/ECC
-- **Licencia:** MIT
-- **Uso:** fragmentos adaptados de agentes, skills y reglas de revisión de código,
-  modificados para los subagentes de análisis de solo lectura de Aether IDE
-  (BugBot `/qa`, SecBot `/security`, AuditBot `/audit`). Los archivos adaptados
-  incluyen un comentario de atribución al inicio.
-- **Ubicación de los archivos adaptados:** `src/resources/subagents/`
+- **Fuente:** https://github.com/affaan-m/ECC — *“ECC · the agent harness
+  operating system”* (Everything Claude Code), v2.2.3
+- **Autor:** Affaan Mustafa ([@affaan-m](https://github.com/affaan-m))
+- **Licencia:** MIT (Copyright (c) 2026 Affaan Mustafa — texto íntegro abajo)
+- **Agradecimiento:** la comunidad ECC construyó y documentó a mano un
+  catálogo enorme de subagentes de revisión y skills de ingeniería; sin ese
+  trabajo ni sus prompts afinados, el ecosistema de paquetes de Aether no
+  existiría. Gracias, Affaan y colaboradores de ECC. 🙏
+
+**Dos usos distintos del material de ECC en Aether IDE:**
+
+1. **Subagentes built-in de análisis** (compilan con la app): los prompts de
+   BugBot `/qa`, SecBot `/security` y AuditBot `/audit` adaptan material de
+   ECC — recortados al flujo de solo lectura, con reglas de evidencia,
+   cobertura y formato de hallazgos propios de Aether. Ubicación:
+   `src/resources/subagents/` (los archivos adaptados llevan comentario de
+   atribución al inicio).
+
+2. **Paquete descargable `ecc:ecc-suite`** (Paso 7, v0.5.0): el conversor
+   `scripts/build-packages.mjs` transforma los agentes y skills ORIGINALES de
+   ECC (`Packages-downloadable/_sources/ECC-main`, gitignored) a un paquete
+   universal instalable desde Ajustes → Paquetes:
+   - **11 subagentes** de solo lectura (los que NO requieren Write/Edit/Bash —
+     sin equivalente read-only para Bash quedan fuera; reporte en
+     `Packages-downloadable/conversion-report.md`).
+   - **311 skills** servidas bajo demanda (`search_skills` / `read_skill`),
+     sin coste para el system prompt.
+   - Los agentes convertidos heredan SIEMPRE las reglas de solo lectura de
+     Aether (`READ_ONLY_RULES` antepuestas + hard-deny de herramientas
+     mutadoras): ningún contenido de terceros puede modificar archivos.
+   - La conversión es mecánica y la atribución de cada agente/skill original
+     se preserva en el reporte y en este aviso.
 
 MIT License
 
