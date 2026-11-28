@@ -22,8 +22,9 @@ use std::time::Duration;
 use minisign_verify::{PublicKey, Signature};
 
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use sha2::{Digest, Sha256};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 // --- Límites del zip (plan corregido, Paso 6) ---
 const MAX_UNCOMPRESSED_BYTES: u64 = 32 * 1024 * 1024; // 32 MB descomprimido
@@ -384,6 +385,66 @@ fn app_version_satisfies(min: &str) -> Result<bool, String> {
 /// (302 → objects.githubusercontent.com): aquí las redirecciones SÍ se
 /// siguen — la integridad NO depende del host sino del sha256 del catálogo
 /// firmado, que se verifica después.
+/// Descarga con progreso REAL por eventos (bytes descargados vs tamaño del
+/// catálogo; sin sizeBytes declarado, progreso indeterminado)
+async fn download_package_bytes_with_progress(
+    app: &tauri::AppHandle,
+    id: &str,
+    url: &str,
+    declared_size: Option<u64>,
+) -> Result<Vec<u8>, String> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(120))
+        .user_agent("aether-ide")
+        .build()
+        .map_err(|e| format!("No se pudo construir el cliente de descarga: {e}"))?;
+    let resp = client
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| format!("Error descargando el paquete: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("La descarga devolvió HTTP {}", resp.status()));
+    }
+    if let Some(len) = resp.content_length() {
+        if len as usize > MAX_COMPRESSED_BYTES {
+            return Err(format!(
+                "El paquete pesa {} MB (máximo {} MB)",
+                len / (1024 * 1024),
+                MAX_COMPRESSED_BYTES / (1024 * 1024)
+            ));
+        }
+    }
+    let total = declared_size.or(resp.content_length());
+    let mut out: Vec<u8> = Vec::new();
+    let mut last_pct: u8 = 0;
+    let mut resp = resp;
+    while let Some(chunk) = resp
+        .chunk()
+        .await
+        .map_err(|e| format!("Error leyendo la descarga: {e}"))?
+    {
+        if out.len() + chunk.len() > MAX_COMPRESSED_BYTES {
+            return Err(format!(
+                "La descarga superó los {} MB (máximo)",
+                MAX_COMPRESSED_BYTES / (1024 * 1024)
+            ));
+        }
+        out.extend_from_slice(&chunk);
+        if let Some(total) = total {
+            let pct = ((out.len() as f64 / total as f64) * 100.0).min(100.0) as u8;
+            if pct != last_pct {
+                last_pct = pct;
+                let _ = app.emit(
+                    "packages-progress",
+                    json!({ "id": id, "phase": "downloading", "pct": pct }),
+                );
+            }
+        }
+    }
+    Ok(out)
+}
+
 async fn download_package_bytes(url: &str) -> Result<Vec<u8>, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
@@ -462,11 +523,29 @@ pub async fn packages_install(app: tauri::AppHandle, id: String) -> Result<Packa
             })?
     };
 
-    // 2. Descargar + verificar sha256 (ancla de integridad del catálogo)
-    let zip_bytes = download_package_bytes(&entry.url).await?;
+    // 2. Descargar con progreso por eventos + verificar sha256 (ancla de
+    // integridad del catálogo)
+    let _ = app.emit(
+        "packages-progress",
+        json!({ "id": id, "phase": "downloading", "pct": 0 }),
+    );
+    let zip_bytes = download_package_bytes_with_progress(&app, &id, &entry.url, entry.size_bytes).await?;
+    let _ = app.emit(
+        "packages-progress",
+        json!({ "id": id, "phase": "verifying", "pct": 100 }),
+    );
     verify_package_sha(&zip_bytes, &entry.sha256)?;
 
-    install_from_bytes(&app, &id, &folder, &zip_bytes).await
+    let _ = app.emit(
+        "packages-progress",
+        json!({ "id": id, "phase": "installing", "pct": 100 }),
+    );
+    let manifest = install_from_bytes(&app, &id, &folder, &zip_bytes).await?;
+    let _ = app.emit(
+        "packages-progress",
+        json!({ "id": id, "phase": "done", "pct": 100 }),
+    );
+    Ok(manifest)
 }
 
 /// Carga el catálogo para pruebas (mock server + zip en memoria). Solo
