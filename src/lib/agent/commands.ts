@@ -18,6 +18,8 @@ export interface ChatCommand {
   insert: string
   /** Id del paquete que lo registró (undefined = built-in) */
   packageId?: string
+  /** Categoría temática (agentes de paquetes; core = built-ins) */
+  category?: string
 }
 
 /** Color identitario de los built-ins; los de paquetes usan el violeta neutro */
@@ -29,16 +31,28 @@ const AVATAR_BY_BOT: Record<string, string> = {
 }
 const AVATAR_PACKAGE = 'bg-violet-500/10 shadow-[0_0_8px_rgba(139,92,246,0.2)]'
 
-/** Deriva los comandos del menú "/" de los SubagentDef disponibles */
+/** Deriva los comandos del menú "/" de los SubagentDef disponibles.
+ *  Orden: built-ins ('core') primero, luego por categoría → nombre — con
+ *  ~70 entradas de paquetes el menú queda agrupado, no revuelto. */
 export function chatCommandsFor(defs: ReturnType<typeof getAllSubagents>): ChatCommand[] {
-  return defs.map((def) => ({
-    name: def.slash.replace(/^\//, ''),
-    description: `${def.botName}: ${def.description}`,
-    emoji: def.emoji,
-    avatarClass: AVATAR_BY_BOT[def.botName] ?? AVATAR_PACKAGE,
-    insert: def.slash,
-    ...(def.id.includes('/') ? { packageId: def.id.split('/')[0] } : {}),
-  }))
+  return defs
+    .map((def) => ({
+      name: def.slash.replace(/^\//, ''),
+      description: `${def.botName}: ${def.description}`,
+      emoji: def.emoji,
+      avatarClass: AVATAR_BY_BOT[def.botName] ?? AVATAR_PACKAGE,
+      insert: def.slash,
+      category: def.category ?? 'core',
+      ...(def.id.includes('/') ? { packageId: def.id.split('/')[0] } : {}),
+    }))
+    .sort((a, b) => {
+      if (a.category !== b.category) {
+        if (a.category === 'core') return -1
+        if (b.category === 'core') return 1
+        return a.category!.localeCompare(b.category!)
+      }
+      return a.name.localeCompare(b.name)
+    })
 }
 
 /** Comandos "/" ACTUALES: built-ins + los de paquetes instalados */

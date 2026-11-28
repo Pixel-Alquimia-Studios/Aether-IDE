@@ -27,6 +27,7 @@ interface AgentMd {
   emoji: string
   slash: string
   description: string
+  category: string
   body: string
 }
 
@@ -48,6 +49,7 @@ export function parseAgentMd(raw: string, fallbackName: string): AgentMd | null 
     emoji: grab('emoji') ?? '📦',
     slash,
     description: grab('description') ?? '',
+    category: grab('category') ?? 'general',
     body: body.trim(),
   }
 }
@@ -97,6 +99,7 @@ export async function refreshInstalledPackages(): Promise<void> {
               emoji: parsed.emoji,
               name: parsed.name,
               description: parsed.description || `Agente del paquete ${pkg.name}`,
+              category: parsed.category,
               systemPrompt: (_langs) =>
                 [agentBody, READ_ONLY_RULES]
                   .filter((part) => part.trim().length > 0)

@@ -872,6 +872,11 @@ const openSettings = useUiStore((s) => s.openSettings)
                     {cmd.description}
                   </span>
                 </span>
+                {cmd.category && cmd.category !== 'core' && (
+                  <span className="shrink-0 rounded-full border border-aether-border px-1.5 py-0.5 text-[9px] text-aether-text-dim">
+                    {cmd.category}
+                  </span>
+                )}
               </button>
             ))}
           </div>

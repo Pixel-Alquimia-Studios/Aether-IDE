@@ -29,6 +29,8 @@ export interface SubagentDef {
   emoji: string
   name: string
   description: string
+  /** Categoría (agentes de paquetes; los built-ins son 'core') */
+  category?: string
   /** Construye el system prompt con los lenguajes detectados (fase 4) */
   systemPrompt: (detectedLanguages: ReadonlySet<string>) => string
 }
