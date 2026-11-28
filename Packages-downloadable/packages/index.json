@@ -1,0 +1,13 @@
+{
+  "packages": [
+    {
+      "id": "ecc:ecc-suite",
+      "name": "ECC Suite",
+      "description": "Subagentes de análisis de solo lectura y skills de la comunidad ECC (incluidos 11 de 71 agentes; los que requieren escritura o Bash quedaron fuera)",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.0/ecc-suite.zip",
+      "sha256": "91c1250e18bb70577b45e62127ee3d2989f1cce2c6fd908059d9bda8d4c7106b",
+      "sizeBytes": 1254798
+    }
+  ]
+}

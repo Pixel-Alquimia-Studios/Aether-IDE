@@ -1,0 +1,24 @@
+[package]
+name = "packages-signer"
+version = "0.5.0"
+edition = "2021"
+
+# Herramienta de DESARROLLO: genera el par minisign de paquetes y firma el
+# catálogo (index.json). NO es parte del binario de la app (proyecto cargo
+# separado; el main no lo incluye).
+#
+# La clave PRIVADA vive FUERA del repo y fuera de los secretos de CI
+# (recomendado: %USERPROFILE%\.aether-keys\). La clave pública va embebida
+# en src-tauri/src/commands_packages.rs (PACKAGES_PUBKEY).
+#
+# Uso:
+#   cargo run --release -- keygen --pub <ruta.pub> --sec <ruta.key>
+#   cargo run --release -- sign --sec <ruta.key> --data index.json --out index.json.minisig
+#   cargo run --release -- verify --pub <ruta.pub> --data index.json --sig index.json.minisig
+
+[dependencies]
+minisign = "0.7"
+
+[profile.release]
+opt-level = "z"
+strip = true

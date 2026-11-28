@@ -4,10 +4,13 @@ Paquetes de skills/subagentes instalables desde **Ajustes → Paquetes** (v0.5.0
 
 ## Estructura
 
-| Carpeta | Contenido | ¿Se sube a GitHub? |
+| Carpeta / archivo | Contenido | ¿Se sube a GitHub? |
 |---|---|---|
-| `packages/` | Paquetes construidos (`.zip`) + `index.json` (catálogo con sha256, firmado con minisign) | **SÍ** — la app descarga de aquí (assets del release `pkgs-v*`, prerelease) |
-| `_sources/` | Carpetas ORIGINALES de terceros (ECC-main, etc.) — solo las lee el conversor en local | **NO** (`.gitignore`) |
+| `packages/ecc-suite.zip` | El paquete construido (agentes + skills) | **SÍ** |
+| `packages/index.json` | Catálogo: id, versión, **sha256** y URL de descarga por paquete | **SÍ** |
+| `packages/index.json.minisig` | **Firma minisign** del catálogo (verificada por la app antes de listar) | **SÍ** |
+| `conversion-report.md` | Agentes incluidos/excluidos y por qué | **SÍ** |
+| `_sources/` | Carpetas ORIGINALES de terceros (ECC-main, etc.) | **NO** (`.gitignore`) |
 
 ## Regenerar los paquetes
 
@@ -15,14 +18,50 @@ Paquetes de skills/subagentes instalables desde **Ajustes → Paquetes** (v0.5.0
 node scripts/build-packages.mjs
 ```
 
-Corre en LOCAL (donde viven `_sources/` y la clave de firma de paquetes —
-fuera del repo y fuera de los secretos de CI). El catálogo se firma con un
-par minisign EXCLUSIVO de paquetes; la clave pública va embebida en Rust
-(`commands_packages.rs`) para verificar el índice antes de instalar.
+Corre en LOCAL (donde viven `_sources/` y la clave de firma). El firmador es
+`scripts/packages-signer/` (crate `minisign`, proyecto cargo aparte — no forma
+parte del binario de la app).
+
+### Claves minisign (par EXCLUSIVO de paquetes — no es el del actualizador)
+
+- Generación: `cargo run --release --manifest-path scripts/packages-signer/Cargo.toml -- keygen --pub <ruta.pub> --sec <ruta.key>`
+- La **privada** (cifrada) vive FUERA del repo y fuera de CI; su contraseña
+  aleatoria se guarda en `<sec>.password` (fuera del repo) y se imprime UNA
+  vez al generarla — guárdala también en tu gestor de contraseñas.
+- La **pública** va embebida en `src-tauri/src/commands_packages.rs`
+  (`PACKAGES_PUBKEY`): la app verifica el catálogo con ella ANTES de listar o
+  instalar nada. Resolución de contraseña al firmar: env
+  `PACKAGES_KEY_PASSWORD` > archivo `<sec>.password`.
+
+## Publicar el Release de paquetes (PRERELEASE — crítico)
+
+1. Crea el release con el tag `pkgs-v1.0.0` **marcado como PRERELEASE**
+   (con `gh`: `gh release create pkgs-v1.0.0 --prerelease --title "Paquetes v1.0.0" --notes "Catálogo de paquetes" Packages-downloadable/packages/ecc-suite.zip Packages-downloadable/packages/index.json Packages-downloadable/packages/index.json.minisig`).
+   En la web: "Set as the latest release" **DESMARCADO**.
+2. Por qué: `releases/latest` solo apunta a releases que NO son prerelease —
+   si el de paquetes fuera "latest", el endpoint
+   `releases/latest/download/latest.json` del ACTUALIZADOR daría 404 y se
+   rompería el botón de actualización de todos los usuarios.
+3. El tag `pkgs-v*` NO dispara el workflow de la app (el trigger es `v*` —
+   "pkgs-v1.0.0" empieza por "p"). Verificar: no aparece ningún run nuevo en
+   la pestaña Actions.
+4. **Verificación triple tras publicar**:
+   - `gh release view pkgs-v1.0.0 --json isPrerelease` → `true`
+   - `curl -sI https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest` →
+     redirige al release de la APP (no al de paquetes)
+   - En la app instalada: Ajustes → Acerca de → Comprobar actualizaciones →
+     sigue respondiendo correctamente
 
 ## Reglas de seguridad del catálogo
 
-- El release de paquetes se publica como **PRERELEASE** (`pkgs-v*`) para no
-  pisar `releases/latest` ni romper el `latest.json` del actualizador.
-- `packages_install` recibe SOLO el `id` (`ecc:nombre`) y resuelve la URL
-  desde el catálogo verificado — nunca una URL arbitraria.
+- La app SOLO instala tras: descargar `index.json` + su firma, **verificar la
+  firma minisign** con la clave pública embebida, y verificar el **sha256**
+  del zip descargado.
+- `packages_install` recibe SOLO el `id` (`ecc:<nombre>`); la URL jamás viaja
+  desde el frontend.
+- El zip se valida antes de extraer: ≤32 MB descomprimido, ≤500 archivos,
+  ratio ≤100×, sin symlinks, sin `..`/absolutas, sin `:` (ADS), nombres
+  reservados de Windows, solo `.md` + `package.json`, y las carpetas raíz
+  cerradas (`package.json`, `agents/`, `skills/`).
+- Los built-ins (BugBot, SecBot, AuditBot, UxBot) NO pueden ser sobrescritos:
+  los ids sin prefijo `ecc:` están reservados al sistema.

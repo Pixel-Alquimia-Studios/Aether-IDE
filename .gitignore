@@ -46,3 +46,6 @@ keys/
 # Fuentes originales de los paquetes (Paso 7): solo el conversor las lee
 # en local; a GitHub solo van los zips construidos + index.json firmado
 Packages-downloadable/_sources/
+
+# Builds del firmador (herramienta dev)
+scripts/packages-signer/target/
