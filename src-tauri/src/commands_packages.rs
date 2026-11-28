@@ -19,6 +19,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
+use minisign_verify::{PublicKey, Signature};
+
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::Manager;
@@ -467,6 +469,9 @@ pub async fn packages_install(app: tauri::AppHandle, id: String) -> Result<Packa
     install_from_bytes(&app, &id, &folder, &zip_bytes).await
 }
 
+/// Carga el catálogo para pruebas (mock server + zip en memoria). Solo
+/// compila en tests — el binario de producción nunca lo expone.
+
 /// Instalación desde bytes ya verificados (separada para poder probarla
 /// completa sin red)
 async fn install_from_bytes(
@@ -523,6 +528,102 @@ async fn install_from_bytes(
     })?;
 
     Ok(manifest)
+}
+
+/// Carga el catálogo para pruebas (mock server + zip en memoria). Solo
+/// compila en tests — el binario de producción nunca lo expone.
+
+// ==================== Catálogo firmado (Paso 7) ====================
+
+/// Clave pública minisign del catálogo — par EXCLUSIVO de paquetes (NO es la
+/// clave del actualizador). La privada vive FUERA del repo y fuera de CI
+/// (%USERPROFILE%\.aether-keys\); el empaquetado firma en local con
+/// scripts/packages-signer/.
+const PACKAGES_PUBKEY: &str =
+    "RWTff65K4A/0tMjgBZySe/9UuJ77t1KOWChNHfdg8H6r00YgEOc9A6qX";
+/// Catálogo + firma: assets del release PRERELEASE pkgs-v* (no pisa
+/// releases/latest ni rompe el latest.json del actualizador)
+const PACKAGES_INDEX_URL: &str =
+    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.0/index.json";
+const PACKAGES_INDEX_SIG_URL: &str =
+    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.0/index.json.minisig";
+
+#[derive(Debug, Deserialize)]
+struct SignedIndex {
+    #[serde(default)]
+    packages: Vec<CatalogEntry>,
+}
+
+const MAX_INDEX_BYTES: usize = 1024 * 1024; // 1 MB
+const MAX_SIG_BYTES: usize = 64 * 1024;
+
+async fn download_capped(client: &reqwest::Client, url: &str, cap: usize) -> Result<Vec<u8>, String> {
+    let resp = client
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| format!("Error descargando '{url}': {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("'{url}' devolvió HTTP {}", resp.status()));
+    }
+    let mut out: Vec<u8> = Vec::new();
+    let mut resp = resp;
+    while let Some(chunk) = resp
+        .chunk()
+        .await
+        .map_err(|e| format!("Error leyendo '{url}': {e}"))?
+    {
+        if out.len() + chunk.len() > cap {
+            return Err(format!("'{url}' superó el límite de {cap} bytes"));
+        }
+        out.extend_from_slice(&chunk);
+    }
+    Ok(out)
+}
+
+/// Descarga el catálogo + su firma minisign, VERIFICA la firma contra la
+/// clave pública embebida y carga las entradas en el store. Sin firma
+/// válida el catálogo anterior se conserva (jamás se instala de un catálogo
+/// sin verificar).
+#[tauri::command]
+pub async fn packages_catalog_refresh() -> Result<Vec<CatalogEntry>, String> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .user_agent("aether-ide")
+        .build()
+        .map_err(|e| format!("No se pudo construir el cliente: {e}"))?;
+    let index_bytes = download_capped(&client, PACKAGES_INDEX_URL, MAX_INDEX_BYTES).await?;
+    let sig_bytes = download_capped(&client, PACKAGES_INDEX_SIG_URL, MAX_SIG_BYTES).await?;
+
+    let sig_text = String::from_utf8(sig_bytes)
+        .map_err(|_| "La firma del catálogo no es UTF-8".to_string())?;
+    let pk = PublicKey::from_base64(PACKAGES_PUBKEY)
+        .map_err(|e| format!("Clave pública del catálogo inválida (contacta al equipo): {e}"))?;
+    let signature = Signature::decode(&sig_text)
+        .map_err(|e| format!("Firma del catálogo malformada: {e}"))?;
+    pk.verify(&index_bytes, &signature, false)
+        .map_err(|e| format!("El catálogo NO pasó la verificación minisign: {e}"))?;
+
+    let parsed: SignedIndex =
+        serde_json::from_slice(&index_bytes).map_err(|e| format!("index.json inválido: {e}"))?;
+    // Sanity de las entradas: ids con formato y sha256 de 64 hex
+    for entry in &parsed.packages {
+        validate_package_id(&entry.id)?;
+        if entry.sha256.len() != 64 || !entry.sha256.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err(format!(
+                "Entrada '{}' con sha256 inválido en el catálogo",
+                entry.id
+            ));
+        }
+    }
+    set_catalog(parsed.packages.clone());
+    Ok(parsed.packages)
+}
+
+/// Catálogo actualmente cargado (vacío hasta el primer refresh exitoso)
+#[tauri::command]
+pub fn packages_catalog() -> Result<Vec<CatalogEntry>, String> {
+    Ok(catalog().lock().unwrap_or_else(|p| p.into_inner()).clone())
 }
 
 /// Carga el catálogo para pruebas (mock server + zip en memoria). Solo
@@ -886,5 +987,35 @@ mod tests {
         let guard = catalog().lock().unwrap_or_else(|p| p.into_inner());
         let found = guard.iter().find(|e| e.id == "ecc:demo-pack");
         assert!(found.is_some(), "el catálogo cargado resuelve el id");
+    }
+
+    #[test]
+    fn catalogo_firma_roundtrip() {
+        // El flujo real de verificación (minisign-verify) contra una firma
+        // generada por el MISMO mecanismo del firmador (crate minisign):
+        // generate → sign → decode → verify OK; un byte alterado → rechazo
+        use minisign_verify::PublicKey;
+        let index = br#"{"packages":[{"id":"ecc:ecc-suite","sha256":"ab"}]}"#;
+        let kp = minisign::KeyPair::generate_unencrypted_keypair().expect("keypair");
+        let sig_box = minisign::sign(
+            Some(&kp.pk),
+            &kp.sk,
+            std::io::Cursor::new(&index[..]),
+            Some("firma del catálogo de paquetes Aether"),
+            Some("untrusted comment: test"),
+        )
+        .expect("sign");
+
+        let pk = PublicKey::from_base64(&kp.pk.to_base64()).expect("pk b64");
+        let sig = Signature::decode(&sig_box.to_string()).expect("decode firma");
+        pk.verify(index, &sig, false).expect("firma VÁLIDA esperada");
+
+        // Tampering: un byte distinto del índice → firma inválida
+        let tampered = br#"{"packages":[{"id":"ecc:ecc-suite","sha256":"cd"}]}"#;
+        assert!(pk.verify(tampered, &sig, false).is_err());
+        // Clave equivocada → rechazo
+        let kp2 = minisign::KeyPair::generate_unencrypted_keypair().expect("keypair 2");
+        let pk2 = PublicKey::from_base64(&kp2.pk.to_base64()).expect("pk2 b64");
+        assert!(pk2.verify(index, &sig, false).is_err());
     }
 }

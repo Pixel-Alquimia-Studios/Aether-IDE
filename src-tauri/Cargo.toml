@@ -30,9 +30,17 @@ chrono = { version = "0.4", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Paquetes descargables (v0.5.0): extracción de zips (solo deflate — sin
-# bzip2/zstd/aes para no engordar el binario) + sha256 del catálogo
+# bzip2/zstd/aes para no engordar el binario) + sha256 del catálogo + firma
+# minisign del índice (par EXCLUSIVO de paquetes; el de firmar es una
+# herramienta dev aparte, ver scripts/packages-signer/)
 zip = { version = "2", default-features = false, features = ["deflate"] }
 sha2 = "0.10"
+minisign-verify = "0.3"
+
+[dev-dependencies]
+# Solo para tests: firmar catálogos de prueba (keygen/sign) — el binario de
+# la app nunca firma, solo verifica
+minisign = "0.7"
 
 [profile.release]
 opt-level = "z"

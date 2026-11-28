@@ -75,6 +75,8 @@ pub fn run() {
             commands_packages::packages_uninstall,
             commands_packages::packages_read_file,
             commands_packages::packages_list_files,
+            commands_packages::packages_catalog_refresh,
+            commands_packages::packages_catalog,
         ])
         // Respaldo OBLIGATORIO (Parte 3, v0.4.0): la ventana nace oculta y el
         // frontend la muestra al primer render; si el frontend no lo consigue
