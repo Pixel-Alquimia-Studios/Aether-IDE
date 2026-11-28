@@ -385,13 +385,12 @@ fn app_version_satisfies(min: &str) -> Result<bool, String> {
 /// (302 → objects.githubusercontent.com): aquí las redirecciones SÍ se
 /// siguen — la integridad NO depende del host sino del sha256 del catálogo
 /// firmado, que se verifica después.
-/// Descarga con progreso REAL por eventos (bytes descargados vs tamaño del
-/// catálogo; sin sizeBytes declarado, progreso indeterminado)
-async fn download_package_bytes_with_progress(
-    app: &tauri::AppHandle,
-    id: &str,
+/// Núcleo de descarga (testeable sin AppHandle): callback de progreso con
+/// el % (o indeterminado si no hay tamaño declarado ni content-length)
+async fn download_package_bytes_inner(
     url: &str,
     declared_size: Option<u64>,
+    on_progress: impl Fn(u8),
 ) -> Result<Vec<u8>, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
@@ -435,14 +434,30 @@ async fn download_package_bytes_with_progress(
             let pct = ((out.len() as f64 / total as f64) * 100.0).min(100.0) as u8;
             if pct != last_pct {
                 last_pct = pct;
-                let _ = app.emit(
-                    "packages-progress",
-                    json!({ "id": id, "phase": "downloading", "pct": pct }),
-                );
+                on_progress(pct);
             }
         }
     }
     Ok(out)
+}
+
+/// Descarga con progreso REAL por eventos (bytes descargados vs tamaño del
+/// catálogo; sin sizeBytes declarado, progreso indeterminado)
+async fn download_package_bytes_with_progress(
+    app: &tauri::AppHandle,
+    id: &str,
+    url: &str,
+    declared_size: Option<u64>,
+) -> Result<Vec<u8>, String> {
+    let app_handle = app.clone();
+    let id_owned = id.to_string();
+    download_package_bytes_inner(url, declared_size, move |pct| {
+        let _ = app_handle.emit(
+            "packages-progress",
+            json!({ "id": id_owned, "phase": "downloading", "pct": pct }),
+        );
+    })
+    .await
 }
 
 /// Verifica el sha256 descargado contra el catálogo (ancla de integridad:
@@ -923,14 +938,22 @@ mod tests {
 
     #[test]
     fn version_app_satisface() {
-        let current = env!("CARGO_PKG_VERSION"); // 0.4.1
-        assert!(app_version_satisfies("0.4.0").unwrap());
-        assert!(app_version_satisfies("0.4.1").unwrap());
-        assert!(app_version_satisfies("v0.3.0").unwrap());
-        assert!(!app_version_satisfies("0.5.0").unwrap());
-        assert!(!app_version_satisfies("1.0.0").unwrap());
-        assert!(app_version_satisfies("basura").is_err());
-        let _ = current;
+        // Semántica RELATIVA a la versión actual del binario (sin hardcodear:
+        // el bump de versión no debe romper el test)
+        let current = env!("CARGO_PKG_VERSION");
+        // patch + 1 sobre la actual ("0.5.0" → "0.5.1")
+        let parts: Vec<u32> = current
+            .trim_start_matches('v')
+            .split('.')
+            .map(|p| p.parse().expect("semver"))
+            .collect();
+        let next = format!("{}.{}.{}", parts[0], parts[1], parts[2] + 1);
+
+        assert!(app_version_satisfies(current).unwrap(), "la propia versión se satisface");
+        assert!(app_version_satisfies("0.0.1").unwrap(), "versión menor se satisface");
+        assert!(app_version_satisfies("v0.1.0").unwrap(), "prefijo v se tolera");
+        assert!(!app_version_satisfies(&next).unwrap(), "versión mayor NO se satisface");
+        assert!(app_version_satisfies("basura").is_err(), "basura → error claro");
     }
 
     // ---- instalación completa con mock server ----
@@ -989,7 +1012,7 @@ mod tests {
         let (addr, handle) = local_zip_server(zip.clone());
 
         // Descarga directa (la parte de red de packages_install)
-        let bytes = download_package_bytes(&format!("http://{addr}/packages/demo-pack.zip"))
+        let bytes = download_package_bytes_inner(&format!("http://{addr}/packages/demo-pack.zip"), None, |_| {})
             .await
             .expect("descarga");
         handle.join().expect("hilo del server");
@@ -1001,7 +1024,7 @@ mod tests {
     async fn install_rechaza_sha256_incorrecto() {
         let (addr, handle) = local_zip_server(demo_zip());
         let url = format!("http://{addr}/packages/demo-pack.zip");
-        let bytes = download_package_bytes(&url).await.expect("descarga");
+        let bytes = download_package_bytes_inner(&url, None, |_| {}).await.expect("descarga");
         handle.join().expect("hilo del server");
         // el sha del catálogo no coincide → la instalación debe abortar
         assert_ne!(sha256_hex(&bytes), "0".repeat(64));
