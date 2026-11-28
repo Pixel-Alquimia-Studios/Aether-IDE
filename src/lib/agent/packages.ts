@@ -33,7 +33,28 @@ interface AgentMd {
 
 let installedCache: InstalledPackage[] = []
 let packageSubagentsCache: SubagentDef[] = []
+/** Inventario de skills de paquetes (lazy — alimenta search_skills/read_skill) */
+let skillIndexCache: PackageSkillIndexEntry[] = []
 let refreshInFlight: Promise<void> | null = null
+
+/** Entrada del índice de skills de paquetes (solo metadatos, sin cuerpo) */
+export interface PackageSkillIndexEntry {
+  packageId: string
+  /** Ruta relativa dentro del paquete: skills/<nombre>.md */
+  path: string
+  name: string
+  description: string
+}
+
+/** Puro: extrae name/description del frontmatter de un skill de paquete */
+function parseSkillFrontmatter(raw: string): { name: string; description: string } | null {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)
+  if (!match) return null
+  const header = match[1]
+  const name = /^name:\s*"?(.+?)"?\s*$/m.exec(header)?.[1]?.trim()
+  const description = /^description:\s*"?(.+?)"?\s*$/m.exec(header)?.[1]?.trim() ?? ''
+  return { name: name ?? '', description }
+}
 
 /** Puro: parsea el .md de un agente de paquete (frontmatter + cuerpo) */
 export function parseAgentMd(raw: string, fallbackName: string): AgentMd | null {
@@ -66,6 +87,7 @@ export async function refreshInstalledPackages(): Promise<void> {
       const installed = await invoke<InstalledPackage[]>('packages_list_installed')
       installedCache = installed
       const defs: SubagentDef[] = []
+      const skillIndex: PackageSkillIndexEntry[] = []
       // Los built-ins ganan SIEMPRE: sus slashes están reservados
       const seen = new Set(SUBAGENTS.map((s) => s.slash))
       for (const pkg of installed) {
@@ -109,10 +131,28 @@ export async function refreshInstalledPackages(): Promise<void> {
             continue
           }
         }
+        // Inventario de skills (SOLO metadatos — el cuerpo se lee on-demand
+        // por read_skill; con 311 skills el system prompt no crece)
+        for (const rel of files.filter((f) => f.startsWith('skills/'))) {
+          try {
+            const raw = await invoke<string>('packages_read_file', { id: pkg.id, relPath: rel })
+            const fm = parseSkillFrontmatter(raw)
+            if (!fm) continue
+            skillIndex.push({
+              packageId: pkg.id,
+              path: rel,
+              name: fm.name || rel.replace(/^skills\//, '').replace(/\.md$/, ''),
+              description: fm.description,
+            })
+          } catch {
+            continue
+          }
+        }
       }
       packageSubagentsCache = defs
+      skillIndexCache = skillIndex
       console.info(
-        `[aether] paquetes instalados: ${installed.length} — agentes extra: ${defs.length}`,
+        `[aether] paquetes instalados: ${installed.length} — agentes extra: ${defs.length} — skills indexadas: ${skillIndex.length}`,
       )
     } catch {
       // Sin backend (dev en navegador) o error transitorio
@@ -133,9 +173,9 @@ export function getPackageSubagents(): SubagentDef[] {
   return packageSubagentsCache
 }
 
-/** Los skills de paquete NO se inyectan al system prompt (lazy, Paso 8):
- *  este listado alimenta search_skills/read_skill en el Paso 8. */
-export function getPackageSkillFiles(): Array<{ packageId: string; path: string }> {
-  // v0.5.0 Paso 8: se rellena junto a search_skills/read_skill
-  return []
+/** Índice de skills de paquetes (SOLO metadatos: nombre + descripción).
+ *  El CUERPO jamás se inyecta al system prompt: read_skill lo trae
+ *  on-demand — con 311 skills el presupuesto queda intacto. */
+export function getPackageSkillIndex(): PackageSkillIndexEntry[] {
+  return skillIndexCache
 }

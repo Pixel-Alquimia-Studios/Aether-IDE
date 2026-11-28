@@ -2,7 +2,8 @@ import { create } from 'zustand'
 
 import { chatStop, chatWithTools } from '@/lib/ai/api'
 import { buildContextBlock, getActiveEditorContext, resolveMentions } from '@/lib/ai/context'
-import { AGENT_TOOLS, runTool } from '@/lib/agent/tools'
+import { getInstalledPackages } from '@/lib/agent/packages'
+import { AGENT_TOOLS, SKILL_TOOL_NAMES, runTool } from '@/lib/agent/tools'
 import { detectProjectLanguages } from '@/lib/agent/languageDetect'
 import {
   SUBAGENT_TOOL_NAMES,
@@ -230,7 +231,9 @@ const subagentTools = new Set(
 )
 const tools = subagent
 ? AGENT_TOOLS.filter((t) => subagentTools.has(t.name))
-: AGENT_TOOLS
+: AGENT_TOOLS.filter((t) => !SKILL_TOOL_NAMES.has(t.name) || getInstalledPackages().length > 0)
+// v0.5.0 (Paso 8): skills lazy SOLO si hay ≥1 paquete instalado — con cero
+// paquetes search_skills/read_skill no viajan al modelo (0 tokens extra)
 
 // Los SUBAGENTES (solo lectura) corren SIN límite de pasos; el agente
 // mutador conserva un tope alto como protección de escrituras

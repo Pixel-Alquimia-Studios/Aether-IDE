@@ -32,6 +32,8 @@ const ALLOWED_AGENT_COMMANDS = new Set([
   'web_search',
   'fetch_url',
   'fetch_url_requires_confirmation',
+  // v0.5.0 (Paso 8): skills lazy — lectura contenida en appData/packages
+  'packages_read_file',
 ])
 check('tools.ts invoca comandos', invoked.length >= 6, JSON.stringify(invoked))
 for (const cmd of invoked) {
@@ -65,7 +67,7 @@ for (const f of agentFiles) {
 //    no resuelve, así que no se importa directamente)
 const toolNames = [...toolsSrc.matchAll(/^\s+name: '([a-z_]+)',$/gm)].map((m) => m[1]).sort()
 check(
-  'AGENT_TOOLS = 8 tools (FS/comandos + web read-only)',
+  'AGENT_TOOLS = 10 tools (FS/comandos + web + skills lazy)',
   JSON.stringify(toolNames) ===
     JSON.stringify([
       'design_search',
@@ -73,7 +75,9 @@ check(
       'fetch_url',
       'list_directory',
       'read_file',
+      'read_skill',
       'search_files',
+      'search_skills',
       'web_search',
       'write_file',
     ]),
