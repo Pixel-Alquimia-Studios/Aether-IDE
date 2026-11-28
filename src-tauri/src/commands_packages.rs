@@ -122,10 +122,12 @@ fn contained_folder(base: &Path, folder: &str) -> Result<PathBuf, String> {
 
 /// Lista los paquetes instalados (manifiestos válidos; los rotos se saltan)
 #[tauri::command]
-pub fn packages_list_installed(
-    app: tauri::AppHandle,
-) -> Result<Vec<PackageManifest>, String> {
+pub fn packages_list_installed(app: tauri::AppHandle) -> Result<Vec<PackageManifest>, String> {
     let base = packages_base(&app)?;
+    list_installed_in(&base)
+}
+
+fn list_installed_in(base: &Path) -> Result<Vec<PackageManifest>, String> {
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir(&base) else {
         return Ok(out); // sin carpeta packages: cero instalados
@@ -157,21 +159,31 @@ pub fn packages_read_file(
     id: String,
     rel_path: String,
 ) -> Result<String, String> {
-    let folder = validate_package_id(&id)?;
     let base = packages_base(&app)?;
-    let dir = contained_folder(&base, &folder)?;
+    read_file_in(&base, &id, &rel_path)
+}
+
+fn read_file_in(base: &Path, id: &str, rel_path: &str) -> Result<String, String> {
+    let folder = validate_package_id(id)?;
+    let dir = contained_folder(base, &folder)?;
     if !dir.is_dir() {
         return Err(format!("El paquete '{id}' no está instalado"));
     }
     if rel_path.contains('\\') || rel_path.contains(':') || rel_path.starts_with('/') {
         return Err(format!("Ruta inválida dentro del paquete: '{rel_path}'"));
     }
+    // Contención por canonicalize — de AMBOS lados: en Windows canonicalize
+    // añade el prefijo verbatim \\?\ al target; comparar contra un dir sin
+    // prefijo hacía que starts_with fallara SIEMPRE y el loader viera
+    // 0 agentes / 0 skills (bug del Paso 8, cazado en la prueba final)
+    let dir_canon = dir.canonicalize().map_err(|e| {
+        format!("No se pudo resolver la carpeta del paquete '{id}': {e}")
+    })?;
     let target = dir.join(&rel_path);
-    // Contención por canonicalize (misma disciplina que el workspace)
     let canon = target
         .canonicalize()
         .map_err(|e| format!("No se pudo resolver '{rel_path}' en '{id}': {e}"))?;
-    if !canon.starts_with(&dir) {
+    if !canon.starts_with(&dir_canon) {
         return Err("La ruta sale del paquete".to_string());
     }
     if canon.extension().map(|e| e.to_string_lossy().to_lowercase()) != Some("md".into()) {
@@ -183,9 +195,13 @@ pub fn packages_read_file(
 /// Desinstala un paquete (carpeta contenida)
 #[tauri::command]
 pub fn packages_uninstall(app: tauri::AppHandle, id: String) -> Result<(), String> {
-    let folder = validate_package_id(&id)?;
     let base = packages_base(&app)?;
-    let dir = contained_folder(&base, &folder)?;
+    uninstall_in(&base, &id)
+}
+
+fn uninstall_in(base: &Path, id: &str) -> Result<(), String> {
+    let folder = validate_package_id(id)?;
+    let dir = contained_folder(base, &folder)?;
     if !dir.is_dir() {
         return Err(format!("El paquete '{id}' no está instalado"));
     }
@@ -197,9 +213,13 @@ pub fn packages_uninstall(app: tauri::AppHandle, id: String) -> Result<(), Strin
 /// runtime del frontend.
 #[tauri::command]
 pub fn packages_list_files(app: tauri::AppHandle, id: String) -> Result<Vec<String>, String> {
-    let folder = validate_package_id(&id)?;
     let base = packages_base(&app)?;
-    let dir = contained_folder(&base, &folder)?;
+    list_files_in(&base, &id)
+}
+
+fn list_files_in(base: &Path, id: &str) -> Result<Vec<String>, String> {
+    let folder = validate_package_id(id)?;
+    let dir = contained_folder(base, &folder)?;
     if !dir.is_dir() {
         return Err(format!("El paquete '{id}' no está instalado"));
     }
@@ -514,7 +534,8 @@ pub async fn packages_install(app: tauri::AppHandle, id: String) -> Result<Packa
         "packages-progress",
         json!({ "id": id, "phase": "installing", "pct": 100 }),
     );
-    let manifest = install_from_bytes(&app, &id, &folder, &zip_bytes).await?;
+    let base = packages_base(&app)?;
+    let manifest = install_from_bytes_into(&base, &id, &folder, &zip_bytes).await?;
     let _ = app.emit(
         "packages-progress",
         json!({ "id": id, "phase": "done", "pct": 100 }),
@@ -527,8 +548,8 @@ pub async fn packages_install(app: tauri::AppHandle, id: String) -> Result<Packa
 
 /// Instalación desde bytes ya verificados (separada para poder probarla
 /// completa sin red)
-async fn install_from_bytes(
-    app: &tauri::AppHandle,
+async fn install_from_bytes_into(
+    base: &Path,
     id: &str,
     folder: &str,
     zip_bytes: &[u8],
@@ -560,8 +581,7 @@ async fn install_from_bytes(
     }
 
     // 5. Extracción ATÓMICA: tmp + rename
-    let base = packages_base(app)?;
-    let dir = contained_folder(&base, folder)?;
+    let dir = contained_folder(base, folder)?;
     let tmp = base.join(format!("{folder}.tmp-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(|e| format!("No se pudo crear la carpeta temporal: {e}"))?;
@@ -954,6 +974,79 @@ mod tests {
         assert!(app_version_satisfies("v0.1.0").unwrap(), "prefijo v se tolera");
         assert!(!app_version_satisfies(&next).unwrap(), "versión mayor NO se satisface");
         assert!(app_version_satisfies("basura").is_err(), "basura → error claro");
+    }
+
+    /// Directorio temporal único por test + limpieza (patrón commands::tests)
+    fn tmp_dir(label: &str) -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "aether-pkg-test-{label}-{}-{nanos}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn cleanup(dir: &Path) {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // ---- Integración REAL (Paso 8, bug 0 agentes/0 skills) ----
+    // Toma el zip PUBLICADO de ECC Suite (Packages-downloadable/packages/,
+    // el mismo que descarga la app) y lo pasa por el flujo completo:
+    // instalación → listado de archivos → lectura contenida. Cualquier
+    // regresión de contención (\7?\) o de estructura del zip rompe aquí.
+
+    #[tokio::test]
+    async fn integracion_ecc_suite_real_11_agentes_311_skills() {
+        let zip_path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../Packages-downloadable/packages/ecc-suite.zip",
+        );
+        let zip_bytes = std::fs::read(&zip_path).unwrap_or_else(|e| {
+            panic!(
+                "el zip publicado de ECC Suite debe existir en el repo ({}): {e}",
+                zip_path.display()
+            )
+        });
+
+        // base temporal como appDataDir/packages
+        let base = tmp_dir("ecc-integration");
+
+        // 1. Instalación desde los bytes reales
+        let manifest = install_from_bytes_into(&base, "ecc:ecc-suite", "ecc-suite", &zip_bytes)
+            .await
+            .expect("instalación del zip real");
+        assert_eq!(manifest.id, "ecc:ecc-suite");
+        assert_eq!(manifest.version, "1.0.0");
+
+        // 2. Listado: EXACTAMENTE 11 agentes + 311 skills
+        let files = list_files_in(&base, "ecc:ecc-suite").expect("listado");
+        let agents: Vec<_> = files.iter().filter(|f| f.starts_with("agents/")).collect();
+        let skills: Vec<_> = files.iter().filter(|f| f.starts_with("skills/")).collect();
+        assert_eq!(agents.len(), 11, "11 agentes: {:?}", agents);
+        assert_eq!(skills.len(), 311, "311 skills (obtuvimos {})", skills.len());
+        assert_eq!(files.len(), 322);
+
+        // 3. Lectura contenida de un agente y un skill (el bug: canonicalize
+        //    de un solo lado hacía fallar TODAS las lecturas)
+        let agent_md = read_file_in(&base, "ecc:ecc-suite", "agents/planner.md")
+            .expect("lectura de agente contenida");
+        assert!(agent_md.starts_with("---"), "el agente convertido lleva frontmatter");
+        assert!(agent_md.contains("slash: \"planner\""));
+
+        let skill_md = read_file_in(&base, "ecc:ecc-suite", "skills/accessibility.md")
+            .expect("lectura de skill contenida");
+        assert!(skill_md.starts_with("---"), "el skill convertido lleva frontmatter");
+        assert!(skill_md.len() > 1000, "el skill accessibility tiene contenido real");
+
+        // 4. Lectura FUERA del paquete sigue rechazada
+        assert!(read_file_in(&base, "ecc:ecc-suite", "../package.json").is_err());
+        assert!(read_file_in(&base, "ecc:ecc-suite", "package.json").is_err(), "solo .md");
+
+        cleanup(&base);
     }
 
     // ---- instalación completa con mock server ----
