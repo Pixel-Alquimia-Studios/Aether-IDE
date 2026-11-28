@@ -445,47 +445,6 @@ async fn download_package_bytes_with_progress(
     Ok(out)
 }
 
-async fn download_package_bytes(url: &str) -> Result<Vec<u8>, String> {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(120))
-        .user_agent("aether-ide")
-        .build()
-        .map_err(|e| format!("No se pudo construir el cliente de descarga: {e}"))?;
-    let resp = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| format!("Error descargando el paquete: {e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!("La descarga devolvió HTTP {}", resp.status()));
-    }
-    if let Some(len) = resp.content_length() {
-        if len as usize > MAX_COMPRESSED_BYTES {
-            return Err(format!(
-                "El paquete pesa {} MB (máximo {} MB)",
-                len / (1024 * 1024),
-                MAX_COMPRESSED_BYTES / (1024 * 1024)
-            ));
-        }
-    }
-    let mut out: Vec<u8> = Vec::new();
-    let mut resp = resp;
-    while let Some(chunk) = resp
-        .chunk()
-        .await
-        .map_err(|e| format!("Error leyendo la descarga: {e}"))?
-    {
-        if out.len() + chunk.len() > MAX_COMPRESSED_BYTES {
-            return Err(format!(
-                "La descarga superó los {} MB (máximo)",
-                MAX_COMPRESSED_BYTES / (1024 * 1024)
-            ));
-        }
-        out.extend_from_slice(&chunk);
-    }
-    Ok(out)
-}
-
 /// Verifica el sha256 descargado contra el catálogo (ancla de integridad:
 /// el host de descarga puede redirigir a cualquier parte, el contenido NO)
 fn verify_package_sha(bytes: &[u8], expected: &str) -> Result<(), String> {
