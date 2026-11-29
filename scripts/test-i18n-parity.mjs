@@ -50,13 +50,17 @@ function keysOf(dictName) {
 
 const en = keysOf('en')
 const es = keysOf('es')
+const pt = keysOf('pt')
 check('diccionario EN tiene claves', en.size > 200, `${en.size}`)
 check('diccionario ES tiene claves', es.size > 200, `${es.size}`)
+check('diccionario PT tiene claves', pt.size > 200, `${pt.size}`)
 
-const onlyEn = [...en].filter((k) => !es.has(k))
-const onlyEs = [...es].filter((k) => !en.has(k))
-check('sin claves solo-EN', onlyEn.length === 0, onlyEn.slice(0, 10).join(', '))
-check('sin claves solo-ES', onlyEs.length === 0, onlyEs.slice(0, 10).join(', '))
+const langs = { en, es, pt }
+for (const [name, dict] of Object.entries(langs)) {
+  const others = Object.entries(langs).filter(([n]) => n !== name)
+  const solo = [...dict].filter((k) => others.some(([, o]) => !o.has(k)))
+  check(`sin claves solo-${name}`, solo.length === 0, solo.slice(0, 10).join(', '))
+}
 
 // Claves usadas en el código que no existen en EN
 function walk(dir, acc = []) {

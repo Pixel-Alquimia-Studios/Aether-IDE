@@ -253,6 +253,7 @@ function GeneralSection() {
           >
             <option value="es">{t('settings.languageEs')}</option>
             <option value="en">{t('settings.languageEn')}</option>
+            <option value="pt-BR">{t('settings.languagePt')}</option>
           </select>
         </div>
       </section>
