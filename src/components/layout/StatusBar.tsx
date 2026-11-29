@@ -1,3 +1,5 @@
+import { formatDisplayPath } from '@/lib/workspace/format'
+import { useT } from '@/lib/i18n'
 import { useEditorStore } from '@/stores/editorStore'
 import { useGitStore } from '@/stores/gitStore'
 
@@ -5,6 +7,7 @@ export function StatusBar() {
   const activeTabId = useEditorStore((s) => s.activeTabId)
   const activeTab = useEditorStore((s) => s.tabs.find((t) => t.id === s.activeTabId))
   const dirty = useGitStore((s) => s.status.length)
+  const t = useT()
 
   return (
     <div className="flex h-6 items-center justify-between border-t border-aether-border bg-aether-surface px-3 text-[11px] text-aether-text-dim">
@@ -15,7 +18,9 @@ export function StatusBar() {
             {dirty} cambio{dirty !== 1 ? 's' : ''}
           </span>
         )}
-        <span className="truncate">{activeTabId ?? 'Ningún archivo abierto'}</span>
+        <span className="truncate">
+          {activeTabId ? formatDisplayPath(activeTabId) : t('status.noFile')}
+        </span>
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <span className="text-aether-accent/70">✦ Aether</span>
