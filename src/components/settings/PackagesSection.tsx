@@ -76,7 +76,7 @@ export function PackagesSection() {
             disabled={catalogStatus === 'loading'}
             className="rounded border border-aether-accent/50 px-2.5 py-1 text-[11px] text-aether-accent transition-colors hover:bg-aether-accent/10 disabled:opacity-50"
           >
-            {catalogStatus === 'loading' ? `⏳ ${t('packages.refreshing')}` : `↻ ${t('packages.refresh')}`}
+            {catalogStatus === 'loading' ? `⏳ ${t('packages.refreshing')}` : t('packages.refresh')}
           </button>
         </div>
         {catalogStatus === 'ready' && (
@@ -185,7 +185,7 @@ function PackageCard({
                 onClick={onUninstall}
                 className="rounded border border-red-500/40 px-2.5 py-1 text-[11px] text-red-400 transition-colors hover:bg-red-500/10"
               >
-                🗑 {t('packages.uninstall')}
+                🗑️ {t('packages.uninstall')}
               </button>
             </div>
           ) : (
