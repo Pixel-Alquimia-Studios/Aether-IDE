@@ -1,3 +1,4 @@
+import { ExplorerContextMenu } from '@/components/explorer/ExplorerContextMenu'
 import { FileTreeNode } from '@/components/explorer/FileTreeNode'
 import { ExtensionsView } from '@/components/extensions/ExtensionsView'
 import { GitView } from '@/components/git/GitView'
@@ -79,6 +80,8 @@ export function Sidebar() {
             {!loading && fileTree.length === 0 && !error && (
               <p className="px-3 py-2 text-[12px] text-aether-text-dim">{t('side.openFolderHint')}</p>
             )}
+            {/* Menú contextual del Explorador (Eliminar con confirmación) */}
+            <ExplorerContextMenu />
           </>
         )}
         {activeView === 'search' && (

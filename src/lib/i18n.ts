@@ -38,6 +38,11 @@ const en = {
   'side.refresh': 'Refresh Explorer',
   'side.openFolder': 'Open folder…',
   'side.useChat': 'Use the AI chat panel 💬',
+  // Explorer — menú contextual (v0.5.1)
+  'explorer.delete': 'Delete',
+  'explorer.deleteTitle': 'Delete item',
+  'explorer.deleteConfirmBody': 'Delete "{name}"? This action cannot be undone.',
+  'explorer.cancel': 'Cancel',
   'side.settingsCentral': 'Settings live in the central view',
   // GitView
   'git.staged': 'Staged changes',
@@ -327,6 +332,11 @@ const es: Record<TranslationKey, string> = {
   'side.refresh': 'Actualizar explorador',
   'side.openFolder': 'Abrir carpeta…',
   'side.useChat': 'Usa el panel de chat de IA 💬',
+  // Explorer — menú contextual (v0.5.1)
+  'explorer.delete': 'Eliminar',
+  'explorer.deleteTitle': 'Eliminar elemento',
+  'explorer.deleteConfirmBody': '¿Eliminar «{name}»? Esta acción no se puede deshacer.',
+  'explorer.cancel': 'Cancelar',
   'side.settingsCentral': 'Los ajustes están en la vista central',
   // GitView
   'git.staged': 'Cambios preparados (staged)',

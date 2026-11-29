@@ -1,3 +1,5 @@
+import type { MouseEvent as ReactMouseEvent } from 'react'
+
 import { useEditorStore } from '@/stores/editorStore'
 import { useGitStore } from '@/stores/gitStore'
 import {
@@ -6,6 +8,7 @@ import {
   getMaterialFolderIcon,
   svgToDataUrl,
 } from '@/lib/vsx/materialIcons'
+import { useUiStore } from '@/stores/uiStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import type { FileNode } from '@/types/workspace'
 
@@ -105,10 +108,18 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
     }
   }
 
+  // v0.5.1: menú contextual (Eliminar) — la posición del cursor abre el menú
+  const setExplorerMenu = useUiStore((s) => s.setExplorerMenu)
+  const handleContextMenu = (e: ReactMouseEvent): void => {
+    e.preventDefault()
+    setExplorerMenu({ path: node.path, name: node.name, isDir, x: e.clientX, y: e.clientY })
+  }
+
   return (
     <>
       <button
         onClick={handleClick}
+        onContextMenu={handleContextMenu}
         style={{ paddingLeft: `${depth * 14 + 6}px` }}
         title={node.path}
         className={`group flex h-[24px] w-full items-center gap-1 pr-2 text-left text-[13px] transition-colors ${
