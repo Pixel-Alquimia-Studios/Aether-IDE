@@ -40,7 +40,7 @@ console.log('== 1. Sección Paquetes en Ajustes ==')
 check("'packages' en SettingsSection", uiSrc.includes("'general' | 'providers' | 'permissions' | 'packages' | 'about'"))
 check('PackagesSection existe y usa el store', sectionSrc.includes('usePackagesStore'))
 check('nav 📦 en SettingsView', settingsSrc.includes("📦 {t('settings.packages')}"))
-check('rama del ternario renderiza PackagesSection', settingsSrc.includes("section === 'packages' ? (\n            <PackagesSection />"))
+check('rama del ternario renderiza PackagesSection', /section === 'packages' \? \([\s\S]{0,60}PackagesSection \/>/.test(settingsSrc))
 check('escucha eventos packages-progress', sectionSrc.includes("'packages-progress'"))
 
 // ============================================================

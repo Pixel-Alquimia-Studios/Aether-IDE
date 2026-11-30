@@ -18,6 +18,7 @@ import { useWorkspaceStore } from '@/stores/workspaceStore'
 export function ExplorerContextMenu() {
   const menu = useUiStore((s) => s.explorerMenu)
   const setExplorerMenu = useUiStore((s) => s.setExplorerMenu)
+  const setRenamingNode = useUiStore((s) => s.setRenamingNode)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -119,6 +120,15 @@ export function ExplorerContextMenu() {
           </div>
         ) : (
           <div className="p-1.5">
+            <button
+              onClick={() => {
+                setRenamingNode({ path: menu.path, name: menu.name, isDir: menu.isDir })
+                close()
+              }}
+              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-aether-text transition-colors hover:bg-white/5"
+            >
+              ✏️ {t('explorer.rename')}
+            </button>
             <button
               onClick={() => setConfirming(true)}
               className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-aether-text transition-colors hover:bg-red-500/10 hover:text-red-400"

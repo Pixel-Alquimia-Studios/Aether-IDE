@@ -1,4 +1,5 @@
-import type { MouseEvent as ReactMouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
 import { useEditorStore } from '@/stores/editorStore'
 import { useGitStore } from '@/stores/gitStore'
@@ -8,7 +9,10 @@ import {
   getMaterialFolderIcon,
   svgToDataUrl,
 } from '@/lib/vsx/materialIcons'
+import { useT } from '@/lib/i18n'
+import { useAgentStore } from '@/stores/agentStore'
 import { useUiStore } from '@/stores/uiStore'
+import { invoke } from '@tauri-apps/api/core'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import type { FileNode } from '@/types/workspace'
 
@@ -114,12 +118,27 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
     e.preventDefault()
     setExplorerMenu({ path: node.path, name: node.name, isDir, x: e.clientX, y: e.clientY })
   }
+  // v0.5.1: renombrar inline (✏️ del menú contextual o F2 con el nodo enfocado)
+  const renamingNode = useUiStore((s) => s.renamingNode)
+  const setRenamingNode = useUiStore((s) => s.setRenamingNode)
+  const renaming = renamingNode?.path === node.path
+  const handleKeyDown = (e: ReactKeyboardEvent): void => {
+    if (e.key === 'F2') {
+      e.preventDefault()
+      setRenamingNode({ path: node.path, name: node.name, isDir })
+    }
+  }
 
   return (
     <>
+      {renaming && (
+        <RenameInput node={node} depth={depth} />
+      )}
+      {!renaming && (
       <button
         onClick={handleClick}
         onContextMenu={handleContextMenu}
+        onKeyDown={handleKeyDown}
         style={{ paddingLeft: `${depth * 14 + 6}px` }}
         title={node.path}
         className={`group flex h-[24px] w-full items-center gap-1 pr-2 text-left text-[13px] transition-colors ${
@@ -142,6 +161,7 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
           </span>
         )}
       </button>
+      )}
       {isDir && isExpanded && (
         <div className="relative">
           {/* Indent guide estilo VS Code */}
@@ -155,5 +175,86 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
         </div>
       )}
     </>
+  )
+}
+
+/**
+ * Input inline de renombrado (v0.5.1): muestra el nombre COMPLETO con
+ * extensión; en archivos preselecciona el nombre base (antes del último
+ * punto) para editar nombre o extensión cómodamente. Enter confirma,
+ * Esc/clic fuera cancela. El rename real lo hace rename_path (Rust).
+ */
+function RenameInput({ node, depth }: { node: FileNode; depth: number }) {
+  const setRenamingNode = useUiStore((s) => s.setRenamingNode)
+  const refreshTree = useWorkspaceStore((s) => s.refreshTree)
+  const renameTabPath = useEditorStore((s) => s.renameTabPath)
+  const renameCheckpointPaths = useAgentStore((s) => s.renameCheckpointPaths)
+  const t = useT()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [value, setValue] = useState(node.name)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  // foco + preselección: nombre base (archivos) o todo (carpetas)
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    input.focus()
+    if (node.kind !== 'directory') {
+      const dot = node.name.lastIndexOf('.')
+      const end = dot > 0 ? dot : node.name.length
+      input.setSelectionRange(0, end)
+    } else {
+      input.select()
+    }
+  }, [])
+
+  const cancel = (): void => setRenamingNode(null)
+
+  const confirm = async (): Promise<void> => {
+    const newName = value.trim()
+    if (!newName || newName === node.name) {
+      cancel()
+      return
+    }
+    if (/[/\\:]/.test(newName)) {
+      setError(t('explorer.renameInvalid'))
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const parent = node.path.slice(0, Math.max(node.path.lastIndexOf('/'), node.path.lastIndexOf('\\')))
+      const newPath = parent ? `${parent}/${newName}` : newName
+      await invoke('rename_path', { oldPath: node.path, newName })
+      // pestañas (id/título/idioma, conservando contenido y dirty) + Time Travel
+      renameTabPath(node.path, newPath)
+      renameCheckpointPaths(node.path, newPath, node.kind === 'directory')
+      await refreshTree()
+      setRenamingNode(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div style={{ paddingLeft: `${depth * 14 + 6}px` }} className="py-0.5 pr-2">
+      <input
+        ref={inputRef}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') void confirm()
+          if (e.key === 'Escape') cancel()
+        }}
+        onBlur={() => {
+          if (!busy) cancel()
+        }}
+        className="w-full rounded border border-aether-accent bg-aether-bg px-1.5 py-0.5 text-[13px] text-aether-text outline-none"
+      />
+      {error && <p className="mt-0.5 text-[10px] text-red-400">{error}</p>}
+    </div>
   )
 }

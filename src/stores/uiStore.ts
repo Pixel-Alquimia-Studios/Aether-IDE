@@ -31,6 +31,8 @@ interface UiState {
    * dentro del propio menú.
    */
   explorerMenu: { path: string; name: string; isDir: boolean; x: number; y: number } | null
+  /** Nodo en RENOMBRADO inline (v0.5.1): input sobre la fila del árbol */
+  renamingNode: { path: string; name: string; isDir: boolean } | null
 
   setActiveView: (view: SidebarView) => void
   showView: (view: SidebarView) => void
@@ -49,6 +51,7 @@ interface UiState {
   setSettingsSection: (section: SettingsSection) => void
   setSettingsOpen: (open: boolean) => void
   setExplorerMenu: (menu: { path: string; name: string; isDir: boolean; x: number; y: number } | null) => void
+  setRenamingNode: (node: { path: string; name: string; isDir: boolean } | null) => void
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -64,6 +67,7 @@ export const useUiStore = create<UiState>()((set) => ({
   settingsSection: 'general',
   settingsOpen: false,
   explorerMenu: null,
+  renamingNode: null,
 
   // Si se pulsa el icono de la vista ya activa, colapsa la sidebar (comportamiento VS Code)
   setActiveView: (view) =>
@@ -88,4 +92,5 @@ export const useUiStore = create<UiState>()((set) => ({
   setSettingsSection: (section) => set({ settingsSection: section }),
   setSettingsOpen: (open) => set({ settingsOpen: open }),
   setExplorerMenu: (menu) => set({ explorerMenu: menu }),
+  setRenamingNode: (node) => set({ renamingNode: node }),
 }))

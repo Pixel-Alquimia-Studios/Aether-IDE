@@ -43,6 +43,8 @@ const en = {
   'explorer.deleteTitle': 'Delete item',
   'explorer.deleteConfirmBody': 'Delete "{name}"? This action cannot be undone.',
   'explorer.cancel': 'Cancel',
+  'explorer.rename': 'Rename',
+  'explorer.renameInvalid': 'Invalid name (no / \ or :)',
   // Explorer — botón + (v0.5.1)
   'side.newFileIn': 'New file in: {dir}',
   'side.newFilePlaceholder': 'file name…',
@@ -342,6 +344,8 @@ const es: Record<TranslationKey, string> = {
   'explorer.deleteTitle': 'Eliminar elemento',
   'explorer.deleteConfirmBody': '¿Eliminar «{name}»? Esta acción no se puede deshacer.',
   'explorer.cancel': 'Cancelar',
+  'explorer.rename': 'Renombrar',
+  'explorer.renameInvalid': 'Nombre inválido (sin / \ ni :)',
   // Explorer — botón + (v0.5.1)
   'side.newFileIn': 'Nuevo archivo en: {dir}',
   'side.newFilePlaceholder': 'nombre de archivo…',
@@ -643,6 +647,8 @@ const pt: Record<TranslationKey, string> = {
   'explorer.deleteTitle': 'Excluir item',
   'explorer.deleteConfirmBody': 'Excluir "{name}"? Esta ação não pode ser desfeita.',
   'explorer.cancel': 'Cancelar',
+  'explorer.rename': 'Renomear',
+  'explorer.renameInvalid': 'Nome inválido (sem / \ ou :)',
   // GitView
   'git.staged': 'Alterações preparadas (staged)',
   'git.unstaged': 'Alterações (não preparadas)',

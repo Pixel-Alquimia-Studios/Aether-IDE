@@ -62,6 +62,9 @@ interface EditorState {
   updateContent: (id: string, content: string) => void
   saveTab: (id: string) => Promise<void>
   saveTabAs: (id: string, newPath: string) => Promise<void>
+  /** Renombrar (v0.5.1): actualiza id/título/idioma de la pestaña SIN tocar
+   *  el contenido ni el dirty (los cambios sin guardar sobreviven) */
+  renameTabPath: (oldPath: string, newPath: string) => void
   reloadExternally: (path: string, force?: boolean) => Promise<void>
   insertAtCursor: (text: string) => void
   /** Cancela un auto-guardado pendiente de una pestaña (p. ej. antes de un rollback) */
@@ -170,6 +173,26 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
       isDirty: true,
     }
     set({ tabs: [...get().tabs, tab], activeTabId: tab.id, error: null })
+  },
+
+  // v0.5.1: renombrar desde el Explorador — la pestaña conserva contenido,
+  // dirty y kind (imágenes); solo cambian id, título e idioma por extensión
+  renameTabPath: (oldPath, newPath) => {
+    cancelAutoSaveTimer(oldPath)
+    const newTitle = newPath.split(/[\\/]/).pop() ?? newPath
+    set((state) => ({
+      tabs: state.tabs.map((tab) =>
+        tab.id === oldPath
+          ? {
+              ...tab,
+              id: newPath,
+              title: newTitle,
+              language: tab.kind === 'image' ? tab.language : getLanguageFromPath(newPath),
+            }
+          : tab,
+      ),
+      activeTabId: state.activeTabId === oldPath ? newPath : state.activeTabId,
+    }))
   },
 
   // Menú Archivo → Save As: escribe en la nueva ruta y reemplaza la pestaña
