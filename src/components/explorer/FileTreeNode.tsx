@@ -96,6 +96,7 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
   const openFile = useEditorStore((s) => s.openFile)
   const activeTabId = useEditorStore((s) => s.activeTabId)
   const gitStatus = useGitStore((s) => s.status)
+  const rootPath = useWorkspaceStore((s) => s.rootPath)
 
   const isDir = node.kind === 'directory'
   const isExpanded = expandedDirs.has(node.path)
@@ -132,7 +133,7 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
   return (
     <>
       {renaming && (
-        <RenameInput node={node} depth={depth} />
+        <RenameInput node={node} depth={depth} rootPath={rootPath} />
       )}
       {!renaming && (
       <button
@@ -184,7 +185,7 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
  * punto) para editar nombre o extensión cómodamente. Enter confirma,
  * Esc/clic fuera cancela. El rename real lo hace rename_path (Rust).
  */
-function RenameInput({ node, depth }: { node: FileNode; depth: number }) {
+function RenameInput({ node, depth, rootPath }: { node: FileNode; depth: number; rootPath: string | null }) {
   const setRenamingNode = useUiStore((s) => s.setRenamingNode)
   const refreshTree = useWorkspaceStore((s) => s.refreshTree)
   const renameTabPath = useEditorStore((s) => s.renameTabPath)
@@ -226,7 +227,7 @@ function RenameInput({ node, depth }: { node: FileNode; depth: number }) {
     try {
       const parent = node.path.slice(0, Math.max(node.path.lastIndexOf('/'), node.path.lastIndexOf('\\')))
       const newPath = parent ? `${parent}/${newName}` : newName
-      await invoke('rename_path', { oldPath: node.path, newName })
+              await invoke('rename_path', { oldPath: node.path, newName, root: rootPath! })
       // pestañas (id/título/idioma, conservando contenido y dirty) + Time Travel
       renameTabPath(node.path, newPath)
       renameCheckpointPaths(node.path, newPath, node.kind === 'directory')
