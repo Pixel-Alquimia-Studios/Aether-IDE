@@ -41,6 +41,7 @@ pub fn run() {
             commands::git_push,
             commands::git_pull,
             commands::delete_file,
+            commands::rename_path,
             commands::pick_open_file,
             commands::pick_save_file,
             commands::show_window,

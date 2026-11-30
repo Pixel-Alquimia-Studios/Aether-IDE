@@ -109,6 +109,9 @@ interface AgentState {
   /** Reemplaza los pasos mostrados (al reanudar un chat desde el historial) */
   setSteps: (steps: AgentStep[]) => void
   addCheckpoint: (checkpoint: AgentCheckpoint) => void
+  /** Renombrar (v0.5.1): actualiza las rutas de los checkpoints (Time Travel
+   *  sigue apuntando a los archivos tras renombrar archivo o carpeta) */
+  renameCheckpointPaths: (oldPath: string, newPath: string, isDir: boolean) => void
   applyRollback: (turnIds: Set<string>) => void
   reset: () => void
   stopAgent: () => void
@@ -144,6 +147,16 @@ export const useAgentStore = create<AgentState>()((set) => ({
     resolver?.(approved)
   },
   setSteps: (steps) => set({ steps }),
+  renameCheckpointPaths: (oldPath, newPath, isDir) =>
+    set((state) => ({
+      checkpoints: state.checkpoints.map((cp) => {
+        if (cp.path === oldPath) return { ...cp, path: newPath }
+        if (isDir && cp.path.startsWith(oldPath + '/')) {
+          return { ...cp, path: newPath + cp.path.slice(oldPath.length) }
+        }
+        return cp
+      }),
+    })),
   addCheckpoint: (checkpoint) =>
     set((state) => ({ checkpoints: [...state.checkpoints, checkpoint] })),
   // Time Travel: elimina checkpoints y steps de los turnos revertidos

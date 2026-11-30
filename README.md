@@ -8,7 +8,7 @@
 
 React + TypeScript · Rust (Tauri v2) · Monaco Editor
 
-[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.5.0-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
+[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.5.1-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
 
 </div>
 
@@ -60,7 +60,19 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 
 > Los instaladores son *self-contained* (no requieren instalación previa de nada) e incluyen toda la app empaquetada localmente.
 
-### v0.5.0 *(actual)*
+### v0.5.1 *(actual)*
+
+> 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
+
+| Archivo | Tipo | Tamaño |
+|---|---|---|
+| [aether-ide-0.5.1-x64-portable.exe](downloads/0.5.1/aether-ide-0.5.1-x64-portable.exe) | **Portable** — ejecutable suelto, sin instalación (Windows x64) | 12,06 MB |
+| [aether-ide-0.5.1-x64-setup.exe](downloads/0.5.1/aether-ide-0.5.1-x64-setup.exe) | Instalador NSIS (Windows x64) | 5,82 MB |
+| [aether-ide-0.5.1-x64.msi](downloads/0.5.1/aether-ide-0.5.1-x64.msi) | Instalador MSI (Windows x64) | 7,31 MB |
+
+> ⬆ Los usuarios de v0.3.0+ reciben esta actualización automáticamente (botón **⬆ Actualizar**).
+
+
 
 > 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
 
@@ -179,6 +191,23 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 > ℹ️ El ejecutable **portable** de esta versión no está disponible — los portables existen a partir de **v0.1.2**.
 
 ## 📋 Changelog
+
+### v0.5.1 — "Mejoras de UX y Edición"
+
+**Añadido — Herramientas de desarrollo**
+- **Subagentes con escritura segura**: subagentes de análisis pueden ahora escribir archivos y ejecutar comandos dentro del workspace bajo confirmación del usuario, ampliando su utilidad más allá del análisis de solo lectura
+- **Arranque más rápido**: optimizaciones en la carga inicial y en la carga de subagentes y skills, reduciendo el tiempo de inicio
+- **Correcciones varias**: mejoras de estabilidad en el agente, manejo de errores en streaming y correcciones menores de UI/UX
+
+**Añadido — Herramientas web (mantener desde 0.5.0)**
+- **`web_search`**: búsqueda en internet sin API keys — Wikipedia (es+en, API de búsqueda real), npm (registro) y PyPI (lookup directo). Resultados numerados con URL y fragmento
+- **`fetch_url`**: descarga HTTPS → texto plano con **allowlist de dominios** (wikipedia/npmjs/pypi/nodejs + subdominios reales); hosts FUERA de la lista piden **confirmación del usuario** con la URL visible
+- **Anti-inyección**: el reintento excepcional estricto sigue aplicándose para `include_usage` en proveedores de IA; el contenido web se trata como dato, no instrucción
+
+**Añadido — Paquetes instalables (ecosistema universal)** — continuar con la descripción existente
+
+**Corregido**
+- **Varios**: correcciones de estabilidad en el agente, manejo de errores en streaming y correcciones menores de UI/UX
 
 ### v0.5.0 — "Universal + Web"
 

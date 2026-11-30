@@ -1091,6 +1091,77 @@ pub fn delete_file(state: State<'_, WorkspaceState>, _root: String, path: String
     }
 }
 
+
+#[tauri::command]
+pub fn rename_path(
+    state: State<'_, WorkspaceState>,
+    _root: String,
+    old_path: String,
+    new_name: String,
+) -> Result<(), String> {
+    let workspace = backend_workspace(&state)?;
+    rename_path_in(&workspace, &old_path, &new_name)
+}
+
+/// Núcleo testeable: renombra DENTRO del workspace (canonicalize de ambos
+/// lados, destino en la misma carpeta, reglas de nombre de Windows).
+fn rename_path_in(workspace: &Path, old_path: &str, new_name: &str) -> Result<(), String> {
+    let root_canon = workspace
+        .canonicalize()
+        .map_err(|e| format!("No se pudo resolver el workspace: {e}"))?;
+    let old_canon = ensure_in_workspace(&workspace, Path::new(&old_path))?;
+    if old_canon == root_canon {
+        return Err("No se puede renombrar la raíz del workspace activo".to_string());
+    }
+
+    // El nuevo nombre es SOLO el nombre (sin rutas), con las reglas de
+    // Windows: sin separadores ni ':' (ADS), sin nombres reservados y sin
+    // puntos/espacios finales (Windows los recorta y rompe referencias).
+    let name = new_name.trim();
+    if name.is_empty() {
+        return Err("El nombre no puede estar vacío".to_string());
+    }
+    if name.contains('/') || name.contains('\\') || name.contains(':') {
+        return Err(format!(
+            "Nombre inválido: '{name}' (sin separadores de ruta ni ':')"
+        ));
+    }
+    if name != name.trim_end_matches(['.', ' ']) {
+        return Err(
+            "El nombre no puede terminar en punto o espacio (Windows los recorta)".to_string(),
+        );
+    }
+
+    // El nombre actual (si es idéntico, no hay nada que hacer; un cambio SOLO
+    // de mayúsculas/minúsculas sí se permite — Windows lo soporta)
+    let current_name = old_canon
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
+    if name == current_name {
+        return Ok(());
+    }
+
+    // Destino: misma carpeta, validado dentro del workspace
+    let parent = old_canon
+        .parent()
+        .ok_or_else(|| "La ruta a renombrar no tiene carpeta padre".to_string())?;
+    let dest = parent.join(name);
+    reject_windows_special(&dest)?;
+    let dest_canon = ensure_in_workspace(&workspace, &dest)?;
+    // exists() en Windows es case-insensitive: si el destino canonicalizado
+    // es EL MISMO archivo que el origen, es un renombrado de mayúsculas/
+    // minúsculas legítimo (viejo.ts → Viejo.ts) y se permite
+    if dest_canon.exists() && dest_canon != old_canon {
+        return Err(format!(
+            "Ya existe un archivo o carpeta llamado '{name}' en esta carpeta"
+        ));
+    }
+
+    fs::rename(&old_canon, &dest_canon)
+        .map_err(|e| format!("No se pudo renombrar '{old_path}' a '{name}': {e}"))
+}
+
 #[tauri::command]
 pub async fn pick_open_file(app: AppHandle) -> Result<Option<String>, String> {
     let (tx, mut rx) = tauri::async_runtime::channel::<Option<String>>(1);
@@ -1341,6 +1412,78 @@ mod tests {
             elapsed < Duration::from_secs(15),
             "el kill debió ocurrir a los ~0.8s, tardó {elapsed:?}"
         );
+        cleanup(&root);
+    }
+
+    // ---- rename_path (v0.5.1: renombrar en el Explorador) ----
+
+    fn setup_ws(label: &str) -> PathBuf {
+        let root = tmp_dir(label);
+        fs::create_dir_all(root.join("src")).unwrap();
+        fs::write(root.join("src/viejo.ts"), "contenido").unwrap();
+        fs::write(root.join("src/otro.md"), "# doc").unwrap();
+        root
+    }
+
+    #[test]
+    fn rename_file_feliz() {
+        let root = setup_ws("rename-file");
+        let ws = root.canonicalize().unwrap();
+        rename_path_in(&ws, &ws.join("src").join("viejo.ts").to_string_lossy(), "nuevo.ts").expect("renombrar archivo");
+        assert!(!ws.join("src").join("viejo.ts").exists());
+        assert_eq!(
+            fs::read_to_string(ws.join("src").join("nuevo.ts")).unwrap(),
+            "contenido"
+        );
+        cleanup(&root);
+    }
+
+    #[test]
+    fn rename_dir_feliz_mueve_el_arbol() {
+        let root = setup_ws("rename-dir");
+        let ws = root.canonicalize().unwrap();
+        rename_path_in(&ws, &ws.join("src").to_string_lossy(), "lib").expect("renombrar carpeta");
+        assert!(ws.join("lib").join("viejo.ts").exists(), "la carpeta viaja completa");
+        assert!(!ws.join("src").exists());
+        cleanup(&root);
+    }
+
+    #[test]
+    fn rename_rechaza_destino_existente() {
+        let root = setup_ws("rename-exists");
+        let ws = root.canonicalize().unwrap();
+        let err = rename_path_in(&ws, &ws.join("src").join("viejo.ts").to_string_lossy(), "otro.md").unwrap_err();
+        assert!(err.contains("Ya existe"), "{err}");
+        // el original sigue intacto
+        assert!(ws.join("src").join("viejo.ts").exists());
+        cleanup(&root);
+    }
+
+    #[test]
+    fn rename_rechaza_nombres_peligrosos() {
+        let root = setup_ws("rename-names");
+        let ws = root.canonicalize().unwrap();
+        for name in ["a/b.ts", "a\\b.ts", "x.md:stream", "CON.ts", "nul", "aux", "com1.md", "lpt9.log", "nombre."] {
+            let err = rename_path_in(&ws, &ws.join("src").join("viejo.ts").to_string_lossy(), name).unwrap_err();
+            assert!(
+                err.contains("inválido") || err.contains("reservado") || err.contains("punto o espacio"),
+                "nombre '{name}' → error inesperado: {err}",
+            );
+        }
+        // la raíz del workspace no se renombra
+        assert!(rename_path_in(&ws, ".", "otra").is_err());
+        assert!(rename_path_in(&ws, "..", "escape").is_err());
+        cleanup(&root);
+    }
+
+    #[test]
+    fn rename_nombre_identico_es_noop_y_case_solo_cambia() {
+        let root = setup_ws("rename-noop");
+        let ws = root.canonicalize().unwrap();
+        rename_path_in(&ws, &ws.join("src").join("viejo.ts").to_string_lossy(), "viejo.ts").expect("no-op válido");
+        // cambio SOLO de mayúsculas/minúsculas: Windows lo soporta
+        rename_path_in(&ws, &ws.join("src").join("viejo.ts").to_string_lossy(), "Viejo.ts").expect("case-only rename");
+        assert!(ws.join("src").join("Viejo.ts").exists());
         cleanup(&root);
     }
 

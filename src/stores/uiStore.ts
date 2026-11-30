@@ -25,6 +25,14 @@ interface UiState {
   settingsSection: SettingsSection
   /** Ajustes como PANEL FLOTANTE sobre el editor (v0.5.0) */
   settingsOpen: boolean
+  /**
+   * Menú contextual del Explorador (v0.5.1): nodo bajo el clic derecho y
+   * posición del cursor. `null` = cerrado. La confirmación de borrado vive
+   * dentro del propio menú.
+   */
+  explorerMenu: { path: string; name: string; isDir: boolean; x: number; y: number } | null
+  /** Nodo en RENOMBRADO inline (v0.5.1): input sobre la fila del árbol */
+  renamingNode: { path: string; name: string; isDir: boolean } | null
 
   setActiveView: (view: SidebarView) => void
   showView: (view: SidebarView) => void
@@ -42,6 +50,8 @@ interface UiState {
   openSettings: (section?: SettingsSection) => void
   setSettingsSection: (section: SettingsSection) => void
   setSettingsOpen: (open: boolean) => void
+  setExplorerMenu: (menu: { path: string; name: string; isDir: boolean; x: number; y: number } | null) => void
+  setRenamingNode: (node: { path: string; name: string; isDir: boolean } | null) => void
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -56,6 +66,8 @@ export const useUiStore = create<UiState>()((set) => ({
   termsDialogOpen: false,
   settingsSection: 'general',
   settingsOpen: false,
+  explorerMenu: null,
+  renamingNode: null,
 
   // Si se pulsa el icono de la vista ya activa, colapsa la sidebar (comportamiento VS Code)
   setActiveView: (view) =>
@@ -79,4 +91,6 @@ export const useUiStore = create<UiState>()((set) => ({
     set({ settingsOpen: true, settingsSection: section ?? 'general' }),
   setSettingsSection: (section) => set({ settingsSection: section }),
   setSettingsOpen: (open) => set({ settingsOpen: open }),
+  setExplorerMenu: (menu) => set({ explorerMenu: menu }),
+  setRenamingNode: (node) => set({ renamingNode: node }),
 }))
