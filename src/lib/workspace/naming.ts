@@ -25,3 +25,25 @@ export function validateNewName(name: string): NameCheck {
   if (WINDOWS_RESERVED.has(stem)) return 'reserved'
   return 'ok'
 }
+
+/** Clave canónica para COMPARAR rutas en Windows: sin prefijo \\?\,
+ *  separadores unificados a /, sin barra final y en minúsculas (el FS de
+ *  Windows es case-insensitive). SOLO para comparar: no usar para mostrar
+ *  (pierde el casing original) ni para llamar al backend (Rust canonicaliza). */
+export function normalizePathKey(path: string): string {
+  if (!path) return ''
+  let p = path.trim()
+  // Prefijo de ruta extendida (Rust canonicalize devuelve \\?\C:\…)
+  if (p.startsWith('\\\\?\\')) p = p.slice(4)
+  // Separadores unificados (colapsa dobles, incluido UNC \\servidor\share)
+  p = p.replace(/[\\/]+/g, '/')
+  // Sin barra final: C:\ y C:/ normalizan igual (c:)
+  p = p.replace(/\/+$/, '')
+  return p.toLowerCase()
+}
+
+/** ¿Son la MISMA ruta? (B-11: ids de pestañas vs rutas del árbol de Rust —
+ *  el botón + arma la ruta con '/' y el árbol la entrega con '\') */
+export function samePath(a: string, b: string): boolean {
+  return normalizePathKey(a) === normalizePathKey(b)
+}

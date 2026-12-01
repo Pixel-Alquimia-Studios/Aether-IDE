@@ -27,6 +27,26 @@ console.log('== validateNewName: puntos/espacios finales ==')
 check('archivo. inválido', naming.validateNewName('archivo.') === 'invalid')
 check('archivo␣ (espacio final) inválido', naming.validateNewName('archivo ') === 'invalid')
 
+console.log('== normalizePathKey / samePath: claves canónicas (B-11) ==')
+check(
+  'C:/ruta/test.ts === C:\\ruta\\test.ts (el bug del botón +)',
+  naming.samePath('C:/ruta/test.ts', 'C:\\ruta\\test.ts'),
+)
+check(
+  'casing insensible: C:\\Users\\X\\test.ts === c:/users/x/TEST.ts',
+  naming.samePath('C:\\Users\\X\\test.ts', 'c:/users/x/TEST.ts'),
+)
+check(
+  'prefijo \\\\?\\ (canonicalize de Rust) se ignora',
+  naming.samePath('\\\\?\\C:\\ruta\\test.ts', 'C:/ruta/test.ts'),
+)
+check('barras finales: C:\\ruta\\ === C:/ruta/', naming.samePath('C:\\ruta\\', 'C:/ruta/'))
+check('raíz de unidad: C:\\ === C:/', naming.samePath('C:\\', 'C:/'))
+check('archivos distintos NO son la misma ruta', !naming.samePath('C:/ruta/test.ts', 'C:/ruta/otro.ts'))
+check('carpetas distintas NO son la misma ruta', !naming.samePath('C:/ruta/test.ts', 'C:/ruta2/test.ts'))
+check('normalizePathKey exacto', naming.normalizePathKey('C:\\Ruta\\Test.TS') === 'c:/ruta/test.ts')
+check('vacío → clave vacía', naming.normalizePathKey('') === '')
+
 if (failures > 0) {
   console.error(`\n${failures} fallos`)
   process.exit(1)

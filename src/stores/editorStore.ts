@@ -10,6 +10,7 @@ import {
   writeFile as fsWriteFile,
 } from '@/lib/workspace/fs'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
+import { samePath } from '@/lib/workspace/naming'
 import { getEditorInstance } from '@/lib/monaco/editorRef'
 import { useUiStore } from '@/stores/uiStore'
 import { useAgentStore } from '@/stores/agentStore'
@@ -80,7 +81,10 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
 
   openFile: async (path) => {
     const { tabs } = get()
-    const existing = tabs.find((t) => t.id === path)
+    // B-11: el árbol de Rust entrega '\' y el botón + arma la ruta con '/' —
+    // se compara con clave canónica (separadores/casing de Windows) para no
+    // abrir una pestaña DUPLICADA del mismo archivo
+    const existing = tabs.find((t) => samePath(t.id, path))
     if (existing) {
       set({ activeTabId: existing.id })
       return
@@ -121,12 +125,16 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   },
 
   closeTab: (id) => {
-    cancelAutoSaveTimer(id)
+    // B-11: el id puede llegar con otro separador/casing (rollback usa la
+    // ruta del backend) — se resuelve contra las pestañas con clave canónica
+    const target = get().tabs.find((t) => samePath(t.id, id))
+    if (!target) return
+    cancelAutoSaveTimer(target.id)
     set((state) => {
-      const idx = state.tabs.findIndex((t) => t.id === id)
-      const tabs = state.tabs.filter((t) => t.id !== id)
+      const idx = state.tabs.findIndex((t) => t.id === target.id)
+      const tabs = state.tabs.filter((t) => t.id !== target.id)
       let activeTabId = state.activeTabId
-      if (activeTabId === id) {
+      if (activeTabId === target.id) {
         activeTabId = tabs[Math.min(idx, tabs.length - 1)]?.id ?? null
       }
       return { tabs, activeTabId }
@@ -181,11 +189,16 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   // v0.5.1: renombrar desde el Explorador — la pestaña conserva contenido,
   // dirty y kind (imágenes); solo cambian id, título e idioma por extensión
   renameTabPath: (oldPath, newPath) => {
-    cancelAutoSaveTimer(oldPath)
+    // B-11: el árbol entrega '\' y la pestaña pudo crearse con '/' — mismo
+    // archivo, distinta forma. Se resuelve con clave canónica y el timer de
+    // auto-guardado se cancela con el id REAL de la pestaña
+    const target = get().tabs.find((t) => samePath(t.id, oldPath))
+    if (!target) return
+    cancelAutoSaveTimer(target.id)
     const newTitle = newPath.split(/[\\/]/).pop() ?? newPath
     set((state) => ({
       tabs: state.tabs.map((tab) =>
-        tab.id === oldPath
+        tab.id === target.id
           ? {
               ...tab,
               id: newPath,
@@ -194,15 +207,15 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
             }
           : tab,
       ),
-      activeTabId: state.activeTabId === oldPath ? newPath : state.activeTabId,
+      activeTabId: state.activeTabId === target.id ? newPath : state.activeTabId,
     }))
   },
 
   // Menú Archivo → Save As: escribe en la nueva ruta y reemplaza la pestaña
   saveTabAs: async (id, newPath) => {
-    const tab = get().tabs.find((t) => t.id === id)
+    const tab = get().tabs.find((t) => samePath(t.id, id))
     if (!tab) return
-    cancelAutoSaveTimer(id)
+    cancelAutoSaveTimer(tab.id)
     try {
       // Save As puede apuntar fuera del workspace: comando de usuario
       if (isUserPath(newPath)) {
@@ -212,7 +225,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
       }
       set((state) => ({
         tabs: state.tabs.map((t) =>
-          t.id === id
+          t.id === tab.id
             ? {
                 ...t,
                 id: newPath,
@@ -223,7 +236,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
               }
             : t,
         ),
-        activeTabId: id === state.activeTabId ? newPath : state.activeTabId,
+        activeTabId: state.activeTabId === tab.id ? newPath : state.activeTabId,
         error: null,
       }))
       // B-05: los checkpoints de Time Travel registrados bajo la ruta vieja
@@ -235,7 +248,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   },
 
   saveTab: async (id, opts) => {
-    const tab = get().tabs.find((t) => t.id === id)
+    const tab = get().tabs.find((t) => samePath(t.id, id))
     if (!tab) return
     // Pestañas sin título: no hay ruta en disco (su id es un nombre relativo
     // que el backend rechaza) → se fuerza el diálogo Save As
@@ -266,11 +279,11 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
       } else {
         await fsWriteFile(tab.id, tab.content)
       }
-      const current = get().tabs.find((t) => t.id === id)
+      const current = get().tabs.find((t) => t.id === tab.id)
       if (current && current.content === contentAtSave) {
         set((state) => ({
           tabs: state.tabs.map((t) =>
-            t.id === id ? { ...t, isDirty: false, savedContent: contentAtSave } : t,
+            t.id === tab.id ? { ...t, isDirty: false, savedContent: contentAtSave } : t,
           ),
           error: null,
         }))
@@ -281,7 +294,9 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   },
 
   reloadExternally: async (path, force = false) => {
-    const tab = get().tabs.find((t) => t.id === path)
+    // B-11: el watcher/rollback pasa la ruta del backend ('\'); la pestaña
+    // pudo crearse con '/' — mismo archivo, distinta forma
+    const tab = get().tabs.find((t) => samePath(t.id, path))
     if (!tab) return
     if (!force && tab.isDirty) return
     try {
@@ -301,7 +316,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
         : await useWorkspaceStore.getState().readFile(path)
       set((state) => ({
         tabs: state.tabs.map((t) =>
-          t.id === path && t.content !== content
+          t.id === tab.id && t.content !== content
             ? { ...t, content, isDirty: false, savedContent: content }
             : t,
         ),
@@ -316,7 +331,11 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     }
   },
 
-  cancelAutoSave: (id) => cancelAutoSaveTimer(id),
+  cancelAutoSave: (id) => {
+    // B-11: rollback pasa la ruta del backend; el timer vive bajo el id real
+    const target = get().tabs.find((t) => samePath(t.id, id))
+    cancelAutoSaveTimer(target ? target.id : id)
+  },
 
   insertAtCursor: (text) => {
     const activeTabId = get().activeTabId

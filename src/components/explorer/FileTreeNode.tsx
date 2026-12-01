@@ -13,7 +13,7 @@ import { useT } from '@/lib/i18n'
 import { useAgentStore } from '@/stores/agentStore'
 import { useUiStore } from '@/stores/uiStore'
 import { invoke } from '@tauri-apps/api/core'
-import { validateNewName } from '@/lib/workspace/naming'
+import { samePath, validateNewName } from '@/lib/workspace/naming'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import type { FileNode } from '@/types/workspace'
 
@@ -101,7 +101,9 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
 
   const isDir = node.kind === 'directory'
   const isExpanded = expandedDirs.has(node.path)
-  const isActive = activeTabId === node.path
+  // B-11: el id de la pestaña pudo crearse con '/' (botón +) y el nodo viene
+  // con '\' (Rust) — mismo archivo; se compara con clave canónica
+  const isActive = activeTabId !== null && samePath(activeTabId, node.path)
   // Badge de estado git (M/U/D/A) estilo VS Code
   const gitEntry = gitStatus.find((f) => f.path === node.path)
   const gitColor = gitEntry ? STATUS_COLORS[gitEntry.status] : undefined
