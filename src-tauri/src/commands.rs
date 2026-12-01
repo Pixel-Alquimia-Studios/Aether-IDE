@@ -287,12 +287,14 @@ pub fn read_file(state: State<'_, WorkspaceState>, path: String) -> Result<Strin
     fs::read_to_string(&target).map_err(|e| format!("No se pudo leer '{path}': {e}"))
 }
 
-/// Lectura SIN contención: SOLO para flujos explícitos del usuario
+/// Lectura con contención: válida que la ruta esté dentro del workspace.
 /// (Archivo → Abrir archivo puede abrir fuera del workspace). Los comandos
 /// que usa el agente van por `read_file`, que sí contiene.
 #[tauri::command]
-pub fn read_file_user(path: String) -> Result<String, String> {
-    fs::read_to_string(&path).map_err(|e| format!("No se pudo leer '{path}': {e}"))
+pub fn read_file_user(state: State<'_, WorkspaceState>, path: String) -> Result<String, String> {
+    let root = backend_workspace(&state)?;
+    let target = ensure_in_workspace(&root, Path::new(&path))?;
+    fs::read_to_string(&target).map_err(|e| format!("No se pudo leer '{path}': {e}"))
 }
 
 /// Lectura binaria segura para el visualizador de imágenes: devuelve el
@@ -403,8 +405,10 @@ pub fn write_file(state: State<'_, WorkspaceState>, path: String, content: Strin
 /// Escritura SIN contención: SOLO flujos explícitos del usuario (guardar un
 /// archivo abierto con Archivo → Abrir, o Save As fuera del workspace).
 #[tauri::command]
-pub fn write_file_user(path: String, content: String) -> Result<(), String> {
-    atomic_write(Path::new(&path), &content)
+  pub fn write_file_user(state: State<WorkspaceState>, path: String, content: String) -> Result<(), String> {
+    let root = backend_workspace(&state)?;
+    let target = ensure_in_workspace(&root, Path::new(&path))?;
+    atomic_write(&target, &content)
 }
 
 /// Escritura atómica: archivo temporal + rename (evita corrupción si el

@@ -531,7 +531,16 @@ const maxSteps = subagent ? Number.POSITIVE_INFINITY : MAX_STEPS
             readFiles.add(normalizeForCoverage(resolvePath(String(argPath), workspaceRoot), workspaceRoot))
           }
           const output = await runTool(call, workspaceRoot, turn, !!subagent)
-          if (subagent && READ_COUNTING_TOOLS.has(call.name)) readCalls++
+          // B-02: solo cuentan las lecturas EXITOSAS — runTool devuelve
+          // 'ERROR: …' / 'DENEGADO: …' cuando la lectura falla o se deniega
+          if (
+            subagent &&
+            READ_COUNTING_TOOLS.has(call.name) &&
+            !output.startsWith('ERROR:') &&
+            !output.startsWith('DENEGADO:')
+          ) {
+            readCalls++
+          }
           // Persist inmediato: los writes aprobados sobreviven a un reload
           void useChatStore.getState().persistActive()
           set((state) => {

@@ -227,7 +227,7 @@ function RenameInput({ node, depth, rootPath }: { node: FileNode; depth: number;
     try {
       const parent = node.path.slice(0, Math.max(node.path.lastIndexOf('/'), node.path.lastIndexOf('\\')))
       const newPath = parent ? `${parent}/${newName}` : newName
-              await invoke('rename_path', { oldPath: node.path, newName, root: rootPath! })
+      await invoke('rename_path', { oldPath: node.path, newName, root: rootPath! })
       // pestañas (id/título/idioma, conservando contenido y dirty) + Time Travel
       renameTabPath(node.path, newPath)
       renameCheckpointPaths(node.path, newPath, node.kind === 'directory')
