@@ -25,6 +25,13 @@ check('.env', perms.isProtectedPath('.env'))
 check('.env.local', perms.isProtectedPath('.env.local'))
 check('src/main.ts NO', !perms.isProtectedPath('src/main.ts'))
 check('.gitignore NO', !perms.isProtectedPath('.gitignore'))
+console.log('== isProtectedPath fail-closed (B-06) ==')
+// Una ruta ABSOLUTA que llegue aquí (bug aguas arriba) no puede verificarse
+// contra los prefijos: SIEMPRE protegida en vez de dejar pasar
+check('absoluta C:/ protegida', perms.isProtectedPath('c:/users/x/proj/.env'))
+check('absoluta C:/ cualquiera protegida', perms.isProtectedPath('c:/users/x/proj/src/main.ts'))
+check('raíz / protegida', perms.isProtectedPath('/etc/passwd'))
+check('relativa con .. resuelta', perms.isProtectedPath('src/../../.env'))
 console.log('== isCommandSafe ==')
 check('git status', perms.isCommandSafe('git status'))
 // Lote G: cat/ls/type/head/tail/wc/dir FUERA de la allowlist — el agente usa

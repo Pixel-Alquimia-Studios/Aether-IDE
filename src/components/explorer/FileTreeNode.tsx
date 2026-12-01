@@ -13,6 +13,7 @@ import { useT } from '@/lib/i18n'
 import { useAgentStore } from '@/stores/agentStore'
 import { useUiStore } from '@/stores/uiStore'
 import { invoke } from '@tauri-apps/api/core'
+import { samePath, validateNewName } from '@/lib/workspace/naming'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import type { FileNode } from '@/types/workspace'
 
@@ -100,7 +101,9 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
 
   const isDir = node.kind === 'directory'
   const isExpanded = expandedDirs.has(node.path)
-  const isActive = activeTabId === node.path
+  // B-11: el id de la pestaña pudo crearse con '/' (botón +) y el nodo viene
+  // con '\' (Rust) — mismo archivo; se compara con clave canónica
+  const isActive = activeTabId !== null && samePath(activeTabId, node.path)
   // Badge de estado git (M/U/D/A) estilo VS Code
   const gitEntry = gitStatus.find((f) => f.path === node.path)
   const gitColor = gitEntry ? STATUS_COLORS[gitEntry.status] : undefined
@@ -218,8 +221,14 @@ function RenameInput({ node, depth, rootPath }: { node: FileNode; depth: number;
       cancel()
       return
     }
-    if (/[/\\:]/.test(newName)) {
+    // B-13: mismas reglas que el backend (validate_new_name)
+    const nameCheck = validateNewName(newName)
+    if (nameCheck === 'invalid') {
       setError(t('explorer.renameInvalid'))
+      return
+    }
+    if (nameCheck === 'reserved') {
+      setError(t('explorer.renameReserved'))
       return
     }
     setBusy(true)
@@ -227,7 +236,7 @@ function RenameInput({ node, depth, rootPath }: { node: FileNode; depth: number;
     try {
       const parent = node.path.slice(0, Math.max(node.path.lastIndexOf('/'), node.path.lastIndexOf('\\')))
       const newPath = parent ? `${parent}/${newName}` : newName
-              await invoke('rename_path', { oldPath: node.path, newName, root: rootPath! })
+      await invoke('rename_path', { oldPath: node.path, newName: newName, root: rootPath! })
       // pestañas (id/título/idioma, conservando contenido y dirty) + Time Travel
       renameTabPath(node.path, newPath)
       renameCheckpointPaths(node.path, newPath, node.kind === 'directory')

@@ -36,10 +36,10 @@ check('badge parcial condicionado a read < total', /partial\.read < partial\.tot
 check('línea neutra condicionada a read >= total', /partial\.read >= partial\.total/.test(fr))
 check('el aviso unverified sigue presente', fr.includes('findings.unverified'))
 
-console.log('== i18n ES/EN: las 3 claves en ambos idiomas ==')
+console.log('== i18n EN/ES/pt-BR: las 3 claves en los 3 idiomas ==')
 for (const key of ['findings.unverified', 'findings.partial', 'findings.reviewed']) {
   const count = (i18n.match(new RegExp(`'${key.replace(/\./g, '\\.')}'`, 'g')) || []).length
-  check(`${key} en ES y EN`, count === 2, `aparece ${count} veces`)
+  check(`${key} en EN, ES y pt-BR`, count === 3, `aparece ${count} veces`)
 }
 check(
   'texto reviewed: "{read} de {total} archivos de código revisados"',

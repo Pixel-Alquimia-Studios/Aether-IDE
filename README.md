@@ -8,7 +8,7 @@
 
 React + TypeScript · Rust (Tauri v2) · Monaco Editor
 
-[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.5.1-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
+[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.5.2-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
 
 </div>
 
@@ -60,7 +60,19 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 
 > Los instaladores son *self-contained* (no requieren instalación previa de nada) e incluyen toda la app empaquetada localmente.
 
-### v0.5.1 *(actual)*
+### v0.5.2 *(actual)*
+
+> 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
+
+| Archivo | Tipo | Tamaño |
+|---|---|---|
+| [aether-ide-0.5.2-x64-portable.exe](downloads/0.5.2/aether-ide-0.5.2-x64-portable.exe) | **Portable** — ejecutable suelto, sin instalación (Windows x64) | 12,52 MB |
+| [aether-ide-0.5.2-x64-setup.exe](downloads/0.5.2/aether-ide-0.5.2-x64-setup.exe) | Instalador NSIS (Windows x64) | 5,97 MB |
+| [aether-ide-0.5.2-x64.msi](downloads/0.5.2/aether-ide-0.5.2-x64.msi) | Instalador MSI (Windows x64) | 7,50 MB |
+
+> ⬆ Los usuarios de v0.3.0+ reciben esta actualización automáticamente (botón **⬆ Actualizar**).
+
+### v0.5.1
 
 > 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
 
@@ -72,13 +84,13 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 
 > ⬆ Los usuarios de v0.3.0+ reciben esta actualización automáticamente (botón **⬆ Actualizar**).
 
-
+### v0.5.0
 
 > 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
 
 | Archivo | Tipo | Tamaño |
 |---|---|---|
-| [aether-ide-0.5.0-x64-portable.exe](downloads/0.5.0/aether-ide-0.5.0-x64-portable.exe) | **Portable** — ejecutable suelto, sin instalación (Windows x64) | 12,36 MB |
+| [aether-ide-0.5.0-x64-portable.exe](downloads/0.5.0/aether-ide-0.5.0-x64-portable.exe) | **Portable** - ejecutable suelto, sin instalación (Windows x64) | 12,36 MB |
 | [aether-ide-0.5.0-x64-setup.exe](downloads/0.5.0/aether-ide-0.5.0-x64-setup.exe) | Instalador NSIS (Windows x64) | 5,91 MB |
 | [aether-ide-0.5.0-x64.msi](downloads/0.5.0/aether-ide-0.5.0-x64.msi) | Instalador MSI (Windows x64) | 7,43 MB |
 | [ecc-suite.zip](Packages-downloadable/packages/ecc-suite.zip) | **Paquete** — ECC Suite v1.0.0 (instalable desde Ajustes → Paquetes) | 1,22 MB |
@@ -191,6 +203,26 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 > ℹ️ El ejecutable **portable** de esta versión no está disponible — los portables existen a partir de **v0.1.2**.
 
 ## 📋 Changelog
+
+### v0.5.2 — "Seguridad y estabilidad"
+
+Release de **endurecimiento** tras una auditoría interna completa (16 hallazgos priorizados y corregidos): contención total de los diálogos de usuario, auto-save que no pisa cambios externos, validación de nombres de Windows al crear/renombrar y adiós a las pestañas duplicadas.
+
+**Seguridad**
+- **Contención de los flujos de usuario**: `Archivo → Abrir/Save As` fuera del workspace pasa por la contención del backend (`ensure_in_workspace`) — ya no leen ni escriben rutas arbitrarias del sistema
+- **Rutas protegidas fail-closed**: una ruta absoluta que llegue al chequeo de permisos del agente SIEMPRE pide confirmación; la ruta relativa se deriva comparando en minúsculas y unificando separadores, para que `.env`/`.git` no se escapen por el casing de Windows
+- **Nombres de Windows validados**: crear (botón +) y renombrar rechazan `< > " | ? *`, separadores, puntos/espacios finales y los reservados (`CON`, `NUL`, `COM1`…) — error inline en la UI y validación equivalente en Rust
+
+**Corregido — Editor y Explorador**
+- **El auto-save no pisa cambios externos**: compara contra el último contenido conocido en disco; si el archivo cambió fuera (agente, otro editor), avisa y mantiene la pestaña como modificada — Ctrl+S fuerza tu versión
+- **El botón + nunca sobrescribe**: comprueba la existencia antes de escribir y muestra error inline si el archivo ya existe
+- **Sin pestañas duplicadas**: el botón + arma la ruta con `/` y el árbol la entrega con `\` — los ids de pestaña se comparan con clave canónica (separadores, casing y prefijo `\\?\` de Windows)
+- **Save As y Time Travel**: los checkpoints de rollback siguen al archivo tras un Save As
+
+**Corregido — Backend y agente**
+- **`file_exists` honesto**: solo responde "no existe" ante `NotFound` — un archivo ilegible (permisos/binario) ya no se trata como inexistente, y el rollback de Time Travel no lo borra
+- **Watcher atómico**: al cambiar de workspace, el watcher nuevo se crea ANTES de soltar el anterior — un fallo a mitad ya no deja el Explorador sin vigilancia
+- **Subagentes honestos**: el contador de lecturas de los reportes (`/qa`, `/security`, `/audit`) solo cuenta lecturas exitosas, no intentos fallidos
 
 ### v0.5.1 — "Mejoras de UX y Edición"
 

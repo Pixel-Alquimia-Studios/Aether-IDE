@@ -10,4 +10,7 @@ export interface EditorTab {
   kind?: 'text' | 'image'
   /** Data URL de la imagen (solo kind === 'image') */
   dataUrl?: string
+  /** Último contenido conocido en disco (B-03: detección de conflictos del
+   *  auto-guardado). undefined = baseline desconocida (sin chequeo) */
+  savedContent?: string
 }

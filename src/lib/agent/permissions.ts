@@ -184,6 +184,10 @@ export function normalizeRelativePath(relativePath: string): string {
  * `.Git\hooks\pre-commit`, `.ENV.local`, etc.
  */
 export function isProtectedPath(relativePath: string): boolean {
+  // B-06: fail-closed — una ruta ABSOLUTA (drives `C:/…`, UNC `\\…` o raíces
+  // `/…`) no es relativa al workspace y la normalización PERDERÍA la raíz
+  // (p. ej. '/etc/passwd' → 'etc/passwd'): SIEMPRE pide confirmación
+  if (/^[a-zA-Z]:/.test(relativePath) || /^[\\/]/.test(relativePath)) return true
   const normalized = normalizeRelativePath(relativePath)
   if (!normalized) return false
   if (PROTECTED_FILES.has(normalized)) return true

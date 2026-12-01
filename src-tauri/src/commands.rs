@@ -119,6 +119,37 @@ fn reject_windows_special(target_canon: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// B-07: valida un NOMBRE NUEVO de archivo/carpeta (crear o renombrar) con
+/// las reglas de Windows: sin separadores ni ':' (ADS), sin los caracteres
+/// inválidos `< > " | ? *`, sin puntos/espacios finales (Windows los
+/// recorta y rompe referencias) y sin nombres reservados (CON, NUL, COM1…).
+/// El frontend replica las reglas para validar antes de llamar al backend.
+fn validate_new_name(name: &str) -> Result<(), String> {
+    if name.is_empty() {
+        return Err("El nombre no puede estar vacío".to_string());
+    }
+    if name.contains('/') || name.contains('\\') || name.contains(':') {
+        return Err(format!(
+            "Nombre inválido: '{name}' (sin separadores de ruta ni ':')"
+        ));
+    }
+    if name.contains(['<', '>', '"', '|', '?', '*']) {
+        return Err(format!(
+            "Nombre inválido: '{name}' (contiene caracteres no permitidos < > \" | ? *)"
+        ));
+    }
+    if name != name.trim_end_matches(['.', ' ']) {
+        return Err(
+            "El nombre no puede terminar en punto o espacio (Windows los recorta)".to_string(),
+        );
+    }
+    let stem = name.split('.').next().unwrap_or(name).to_uppercase();
+    if WINDOWS_RESERVED.contains(&stem.as_str()) {
+        return Err(format!("Nombre reservado de Windows: '{name}'"));
+    }
+    Ok(())
+}
+
 /// Normaliza `target` (resuelve symlinks/junctions y '..') y verifica que
 /// quede DENTRO de `root` (la propia raíz cuenta como dentro; delete_file
 /// añade su rechazo de la raíz). Para archivos que aún no existen se
@@ -287,12 +318,14 @@ pub fn read_file(state: State<'_, WorkspaceState>, path: String) -> Result<Strin
     fs::read_to_string(&target).map_err(|e| format!("No se pudo leer '{path}': {e}"))
 }
 
-/// Lectura SIN contención: SOLO para flujos explícitos del usuario
+/// Lectura con contención: válida que la ruta esté dentro del workspace.
 /// (Archivo → Abrir archivo puede abrir fuera del workspace). Los comandos
 /// que usa el agente van por `read_file`, que sí contiene.
 #[tauri::command]
-pub fn read_file_user(path: String) -> Result<String, String> {
-    fs::read_to_string(&path).map_err(|e| format!("No se pudo leer '{path}': {e}"))
+pub fn read_file_user(state: State<'_, WorkspaceState>, path: String) -> Result<String, String> {
+    let root = backend_workspace(&state)?;
+    let target = ensure_in_workspace(&root, Path::new(&path))?;
+    fs::read_to_string(&target).map_err(|e| format!("No se pudo leer '{path}': {e}"))
 }
 
 /// Lectura binaria segura para el visualizador de imágenes: devuelve el
@@ -390,7 +423,18 @@ pub fn read_file_range(
 pub fn file_exists(state: State<'_, WorkspaceState>, path: String) -> Result<bool, String> {
     let root = backend_workspace(&state)?;
     let target = ensure_in_workspace(&root, Path::new(&path))?;
-    Ok(target.exists())
+    // B-08: exists() devuelve false TANTO para "no existe" como para "sin
+    // permisos / EIO". Solo NotFound es un false legítimo: cualquier otro
+    // error se propaga para que el snapshot de Time Travel no trate un
+    // archivo existente (ilegible) como inexistente y el rollback lo borre.
+    match fs::metadata(&target) {
+        Ok(_) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(format!(
+            "No se pudo comprobar '{}': {e}",
+            target.display()
+        )),
+    }
 }
 
 #[tauri::command]
@@ -403,8 +447,10 @@ pub fn write_file(state: State<'_, WorkspaceState>, path: String, content: Strin
 /// Escritura SIN contención: SOLO flujos explícitos del usuario (guardar un
 /// archivo abierto con Archivo → Abrir, o Save As fuera del workspace).
 #[tauri::command]
-pub fn write_file_user(path: String, content: String) -> Result<(), String> {
-    atomic_write(Path::new(&path), &content)
+  pub fn write_file_user(state: State<WorkspaceState>, path: String, content: String) -> Result<(), String> {
+    let root = backend_workspace(&state)?;
+    let target = ensure_in_workspace(&root, Path::new(&path))?;
+    atomic_write(&target, &content)
 }
 
 /// Escritura atómica: archivo temporal + rename (evita corrupción si el
@@ -519,14 +565,12 @@ pub fn watch_workspace(
         }
     }
 
-    // Sustituye el watcher anterior (drop libera los handles del SO)
-    {
-        let mut guard = WATCHER
-            .lock()
-            .map_err(|_| "El lock del watcher está envenenado".to_string())?;
-        *guard = None;
-    }
-
+    // B-09: el watcher nuevo se crea ANTES de soltar el anterior. Si la
+    // creación o el watch fallan, se retorna Err SIN tocar WATCHER: el
+    // watcher vigente sigue activo (antes, un fallo a mitad dejaba el
+    // workspace sin vigilancia). La sustitución ocurre al final, atómica
+    // bajo el lock: drop del viejo libera los handles del SO y cierra su
+    // tx, lo que termina el hilo de debounce previo.
     let (tx, rx) = mpsc::channel::<Vec<String>>();
     let mut watcher = notify::recommended_watcher(move |res: Result<Event, notify::Error>| {
         let Ok(event) = res else { return };
@@ -580,6 +624,8 @@ pub fn watch_workspace(
         }
     });
 
+    // Sustitución atómica: asignar Some suelta el watcher anterior (drop de
+    // handles + cierre de tx → el hilo de debounce viejo termina)
     let mut guard = WATCHER
         .lock()
         .map_err(|_| "El lock del watcher está envenenado".to_string())?;
@@ -1115,22 +1161,9 @@ fn rename_path_in(workspace: &Path, old_path: &str, new_name: &str) -> Result<()
     }
 
     // El nuevo nombre es SOLO el nombre (sin rutas), con las reglas de
-    // Windows: sin separadores ni ':' (ADS), sin nombres reservados y sin
-    // puntos/espacios finales (Windows los recorta y rompe referencias).
+    // Windows (separadores, caracteres inválidos, reservados, finales)
     let name = new_name.trim();
-    if name.is_empty() {
-        return Err("El nombre no puede estar vacío".to_string());
-    }
-    if name.contains('/') || name.contains('\\') || name.contains(':') {
-        return Err(format!(
-            "Nombre inválido: '{name}' (sin separadores de ruta ni ':')"
-        ));
-    }
-    if name != name.trim_end_matches(['.', ' ']) {
-        return Err(
-            "El nombre no puede terminar en punto o espacio (Windows los recorta)".to_string(),
-        );
-    }
+    validate_new_name(name)?;
 
     // El nombre actual (si es idéntico, no hay nada que hacer; un cambio SOLO
     // de mayúsculas/minúsculas sí se permite — Windows lo soporta)
@@ -1253,6 +1286,53 @@ mod tests {
         assert!(ensure_in_workspace(&root, &file).is_err());
         cleanup(&root);
         cleanup(&other);
+    }
+
+    // --- B-07: validate_new_name (reglas de Windows para crear/renombrar) ---
+
+    #[test]
+    fn nombre_valido_aceptado() {
+        assert!(validate_new_name("main.rs").is_ok());
+        assert!(validate_new_name("Mi Archivo-1_v2.ts").is_ok());
+        assert!(validate_new_name(".gitignore").is_ok());
+        assert!(validate_new_name("CamelCase.TXT").is_ok());
+        // El stem de un nombre normal NO es reservado aunque empiece igual
+        assert!(validate_new_name("constructor.ts").is_ok());
+    }
+
+    #[test]
+    fn nombre_con_caracteres_invalidos_rechazado() {
+        for bad in ["a<b", "a>b", "a\"b", "a|b", "a?b", "a*b", "a/b", "a\\b", "a:b"] {
+            assert!(validate_new_name(bad).is_err(), "debió rechazar: {bad}");
+        }
+        assert!(validate_new_name("").is_err());
+    }
+
+    #[test]
+    fn b07_nombre_reservado_rechazado() {
+        for bad in ["CON", "con.txt", "NUL", "nul.md", "COM1", "lpt3.TS", "Aux"] {
+            assert!(validate_new_name(bad).is_err(), "debió rechazar: {bad}");
+        }
+    }
+
+    #[test]
+    fn nombre_con_punto_o_espacio_final_rechazado() {
+        assert!(validate_new_name("archivo.").is_err());
+        assert!(validate_new_name("archivo ").is_err());
+    }
+
+    #[test]
+    fn rename_con_nombre_invalido_rechazado() {
+        let root = tmp_dir("rename-bad");
+        let file = root.join("viejo.ts");
+        fs::write(&file, "x").unwrap();
+        // Caracteres inválidos de Windows (<) que antes no se cubrían
+        assert!(rename_path_in(&root, "viejo.ts", "nue<vo.ts").is_err());
+        // Nombre reservado
+        assert!(rename_path_in(&root, "viejo.ts", "con").is_err());
+        // El original sigue intacto
+        assert!(file.exists());
+        cleanup(&root);
     }
 
     #[test]

@@ -82,7 +82,7 @@ for (const key of [
   'settings.reason.noAuthenticatedCheck',
 ]) {
   const count = (i18n.match(new RegExp(`'${key.replace(/\./g, '\\.')}'`, 'g')) || []).length
-  check(`i18n ${key} en ES y EN`, count === 2, `aparece ${count} veces`)
+  check(`i18n ${key} en EN, ES y pt-BR`, count === 3, `aparece ${count} veces`)
 }
 
 console.log(failures === 0 ? '\nTODO OK' : `\n${failures} FALLOS`)

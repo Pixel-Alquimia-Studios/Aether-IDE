@@ -447,7 +447,17 @@ export async function runTool(
         // pueda auto-denegar una aprobación pendiente.
         // Lote C: evaluación de permisos — si write='allow' y la ruta NO es
         // protegida, se salta el diálogo (con marcador "auto" en el timeline)
-        const relativePath = path.replace(/^\\\\\?\\/, '').replace(/[\\/]+/g, '/').replace(workspaceRoot.replace(/[\\/]+/g, '/').toLowerCase() + '/', '')
+        // B-06: derivar la ruta relativa de forma ROBUSTA — Windows tolera
+        // separadores mixtos y casing arbitrario; el replace naive fallaba si
+        // el casing de la ruta no coincidía con el root y dejaba la ruta
+        // ABSOLUTA (isProtectedPath dejaba de reconocer .env/.git/…)
+        const norm = (p: string): string => p.replace(/^\\\\\?\\/, '').replace(/[\\/]+/g, '/')
+        const absPath = norm(path)
+        const rootPrefix = norm(workspaceRoot).replace(/\/+$/, '').toLowerCase() + '/'
+        const lowerAbs = absPath.toLowerCase()
+        const relativePath = lowerAbs.startsWith(rootPrefix)
+          ? absPath.slice(rootPrefix.length)
+          : (absPath.split('/').pop() ?? absPath)
         const decision = evaluatePermission('write_file', workspaceRoot, { relativePath })
         // Tainting (Paso 5c): con contenido web en el turno, la aprobación
         // automática queda SUSPENDIDA — siempre diálogo, aunque haya

@@ -269,15 +269,17 @@ for (const f of ['bugbot.md', 'secbot.md', 'auditbot.md']) {
 // El contador de lecturas y el flag del step en el bucle
 const agentStore = fs.readFileSync(path.join(root, 'src/stores/agentStore.ts'), 'utf8')
 check(
-  'agentStore cuenta las lecturas del subagente',
-  /READ_COUNTING_TOOLS\.has\(call\.name\)\) readCalls\+\+/.test(agentStore),
+  'agentStore cuenta las lecturas del subagente (solo exitosas, B-02)',
+  /READ_COUNTING_TOOLS\.has\(call\.name\)/.test(agentStore) &&
+    /readCalls\+\+/.test(agentStore) &&
+    /!output\.startsWith\('ERROR:'\)/.test(agentStore),
 )
 check(
   'agentStore marca unverified cuando readCalls === 0',
   /unverified: readCalls === 0/.test(agentStore),
 )
 check('FindingsReport muestra el aviso i18n', fs.readFileSync(path.join(root, 'src/components/ai/FindingsReport.tsx'), 'utf8').includes('findings.unverified'))
-check('aviso i18n en ES y EN', (i18n.match(/'findings\.unverified'/g) || []).length === 2)
+check('aviso i18n en EN, ES y pt-BR', (i18n.match(/'findings\.unverified'/g) || []).length === 3)
 
 // ============ 4c. Cobertura y textos de bucle (0.4.1-C) ============
 console.log('== Cobertura y mensajes de bucle (0.4.1-C) ==')
