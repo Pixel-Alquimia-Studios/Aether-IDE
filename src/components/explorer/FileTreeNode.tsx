@@ -13,6 +13,7 @@ import { useT } from '@/lib/i18n'
 import { useAgentStore } from '@/stores/agentStore'
 import { useUiStore } from '@/stores/uiStore'
 import { invoke } from '@tauri-apps/api/core'
+import { validateNewName } from '@/lib/workspace/naming'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import type { FileNode } from '@/types/workspace'
 
@@ -218,8 +219,14 @@ function RenameInput({ node, depth, rootPath }: { node: FileNode; depth: number;
       cancel()
       return
     }
-    if (/[/\\:]/.test(newName)) {
+    // B-13: mismas reglas que el backend (validate_new_name)
+    const nameCheck = validateNewName(newName)
+    if (nameCheck === 'invalid') {
       setError(t('explorer.renameInvalid'))
+      return
+    }
+    if (nameCheck === 'reserved') {
+      setError(t('explorer.renameReserved'))
       return
     }
     setBusy(true)
@@ -227,7 +234,7 @@ function RenameInput({ node, depth, rootPath }: { node: FileNode; depth: number;
     try {
       const parent = node.path.slice(0, Math.max(node.path.lastIndexOf('/'), node.path.lastIndexOf('\\')))
       const newPath = parent ? `${parent}/${newName}` : newName
-      await invoke('rename_path', { oldPath: node.path, newName, root: rootPath! })
+      await invoke('rename_path', { oldPath: node.path, newName: newName, root: rootPath! })
       // pestañas (id/título/idioma, conservando contenido y dirty) + Time Travel
       renameTabPath(node.path, newPath)
       renameCheckpointPaths(node.path, newPath, node.kind === 'directory')

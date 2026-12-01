@@ -108,7 +108,7 @@ export async function pickSaveFile(defaultName?: string): Promise<string | null>
 
 export async function deleteFile(path: string, root: string): Promise<void> {
   if (isTauri()) {
-    await invoke('delete_file', { path, root })
+    await invoke('delete_file', { path: path, root: root })
   }
 }
 

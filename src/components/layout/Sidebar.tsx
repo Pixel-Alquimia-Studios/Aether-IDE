@@ -8,6 +8,7 @@ import { useT } from '@/lib/i18n'
 import { useEditorStore } from '@/stores/editorStore'
 import { useUiStore } from '@/stores/uiStore'
 import { fileExists, writeFile as fsWriteFile } from '@/lib/workspace/fs'
+import { validateNewName } from '@/lib/workspace/naming'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 
 const SIDEBAR_KEY_BY_VIEW = {
@@ -68,8 +69,14 @@ export function Sidebar() {
       setCreating(false)
       return
     }
-    if (/[/\\:]/.test(name)) {
+    // B-13: mismas reglas que el backend (validate_new_name)
+    const nameCheck = validateNewName(name)
+    if (nameCheck === 'invalid') {
       setNewError(t('side.newFileInvalid'))
+      return
+    }
+    if (nameCheck === 'reserved') {
+      setNewError(t('side.newFileReserved'))
       return
     }
     const dir = activeDir ?? rootPath ?? ''
