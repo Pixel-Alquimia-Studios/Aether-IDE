@@ -186,6 +186,10 @@ export function normalizeRelativePath(relativePath: string): string {
 export function isProtectedPath(relativePath: string): boolean {
   const normalized = normalizeRelativePath(relativePath)
   if (!normalized) return false
+  // B-06: fail-closed — una ruta que tras normalizar NO es relativa (drives
+  // `c:/` o raíces `/`) no se puede verificar contra los prefijos protegidos:
+  // SIEMPRE pide confirmación en lugar de dejar pasar
+  if (/^[a-z]:\//.test(normalized) || normalized.startsWith('/')) return true
   if (PROTECTED_FILES.has(normalized)) return true
   return PROTECTED_PREFIXES.some((pattern) => pattern.test(normalized))
 }

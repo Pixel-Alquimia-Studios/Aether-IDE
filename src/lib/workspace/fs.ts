@@ -68,6 +68,14 @@ export async function writeFileUser(path: string, content: string): Promise<void
   // Mock: no hay persistencia real en modo navegador
 }
 
+/** ¿Existe el archivo? (comando contenido al workspace) */
+export async function fileExists(path: string): Promise<boolean> {
+  if (isTauri()) {
+    return invoke<boolean>('file_exists', { path })
+  }
+  return false
+}
+
 export async function readDir(path: string): Promise<FileNode[]> {
   if (isTauri()) {
     return invoke<FileNode[]>('read_dir', { path })

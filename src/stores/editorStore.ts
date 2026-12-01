@@ -12,6 +12,8 @@ import {
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import { getEditorInstance } from '@/lib/monaco/editorRef'
 import { useUiStore } from '@/stores/uiStore'
+import { useAgentStore } from '@/stores/agentStore'
+import { tSync } from '@/lib/i18n'
 import type { EditorTab } from '@/types/editor'
 
 // Extensiones que se abren en el visualizador de imágenes (v0.3.0, fase B)
@@ -60,7 +62,7 @@ interface EditorState {
   closeAllTabs: () => void
   setActiveTab: (id: string) => void
   updateContent: (id: string, content: string) => void
-  saveTab: (id: string) => Promise<void>
+  saveTab: (id: string, opts?: { auto?: boolean }) => Promise<void>
   saveTabAs: (id: string, newPath: string) => Promise<void>
   /** Renombrar (v0.5.1): actualiza id/título/idioma de la pestaña SIN tocar
    *  el contenido ni el dirty (los cambios sin guardar sobreviven) */
@@ -110,6 +112,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
         content,
         language: getLanguageFromPath(path),
         isDirty: false,
+        savedContent: content,
       }
       set({ tabs: [...get().tabs, tab], activeTabId: tab.id, error: null })
     } catch (e) {
@@ -151,7 +154,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
       id,
       window.setTimeout(() => {
         autoSaveTimers.delete(id)
-        void get().saveTab(id)
+        void get().saveTab(id, { auto: true })
       }, 1000),
     )
   },
@@ -216,18 +219,22 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
                 title: newPath.split(/[\\/]/).pop() ?? newPath,
                 language: getLanguageFromPath(newPath),
                 isDirty: false,
+                savedContent: tab.content,
               }
             : t,
         ),
         activeTabId: id === state.activeTabId ? newPath : state.activeTabId,
         error: null,
       }))
+      // B-05: los checkpoints de Time Travel registrados bajo la ruta vieja
+      // siguen al archivo tras un Save As (la pestaña cambia de id/ruta)
+      useAgentStore.getState().renameCheckpointPaths(id, newPath, false)
     } catch (e) {
       set({ error: e instanceof Error ? e.message : String(e) })
     }
   },
 
-  saveTab: async (id) => {
+  saveTab: async (id, opts) => {
     const tab = get().tabs.find((t) => t.id === id)
     if (!tab) return
     // Pestañas sin título: no hay ruta en disco (su id es un nombre relativo
@@ -242,6 +249,18 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     // y solo limpia isDirty si el contenido no volvió a cambiar
     const contentAtSave = tab.content
     try {
+      // B-03 (solo auto-guardado): si el archivo cambió en disco desde la
+      // última sincronización, NO se pisa el cambio externo — la pestaña
+      // sigue dirty y el usuario decide (Ctrl+S fuerza su versión)
+      if (opts?.auto === true && tab.savedContent !== undefined) {
+        const disk = isUserPath(tab.id)
+          ? await readFileUser(tab.id)
+          : await useWorkspaceStore.getState().readFile(tab.id)
+        if (disk !== tab.savedContent) {
+          set({ error: tSync('editor.saveConflict') })
+          return
+        }
+      }
       if (isUserPath(tab.id)) {
         await writeFileUser(tab.id, tab.content)
       } else {
@@ -250,7 +269,9 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
       const current = get().tabs.find((t) => t.id === id)
       if (current && current.content === contentAtSave) {
         set((state) => ({
-          tabs: state.tabs.map((t) => (t.id === id ? { ...t, isDirty: false } : t)),
+          tabs: state.tabs.map((t) =>
+            t.id === id ? { ...t, isDirty: false, savedContent: contentAtSave } : t,
+          ),
           error: null,
         }))
       }
@@ -280,7 +301,9 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
         : await useWorkspaceStore.getState().readFile(path)
       set((state) => ({
         tabs: state.tabs.map((t) =>
-          t.id === path && t.content !== content ? { ...t, content, isDirty: false } : t,
+          t.id === path && t.content !== content
+            ? { ...t, content, isDirty: false, savedContent: content }
+            : t,
         ),
       }))
     } catch {

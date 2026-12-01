@@ -7,7 +7,7 @@ import { GitView } from '@/components/git/GitView'
 import { useT } from '@/lib/i18n'
 import { useEditorStore } from '@/stores/editorStore'
 import { useUiStore } from '@/stores/uiStore'
-import { writeFile as fsWriteFile } from '@/lib/workspace/fs'
+import { fileExists, writeFile as fsWriteFile } from '@/lib/workspace/fs'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 
 const SIDEBAR_KEY_BY_VIEW = {
@@ -75,6 +75,11 @@ export function Sidebar() {
     const dir = activeDir ?? rootPath ?? ''
     const targetPath = dir ? `${dir}/${name}` : name
     try {
+      // B-04: el botón + NUNCA sobrescribe — si ya existe, error inline
+      if (await fileExists(targetPath)) {
+        setNewError(t('side.newFileExists'))
+        return
+      }
       await fsWriteFile(targetPath, '')
       // expandir la carpeta destino para que el archivo sea visible
       useWorkspaceStore.setState((st) => ({
