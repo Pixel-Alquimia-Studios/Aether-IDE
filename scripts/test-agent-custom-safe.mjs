@@ -26,13 +26,16 @@ const ALLOWED_AGENT_COMMANDS = new Set([
   'read_dir',
   'file_exists',
   'write_file',
+  // v0.6.0 (Fase 1): borrado contenido al workspace (delete_file en Rust
+  // prohíbe la raíz y canonicaliza contra el workspace del backend)
+  'delete_file',
   'execute_command',
-  // v0.5.0 (Paso 5): herramientas web de SOLO LECTURA — Rust las valida
+  // v0.5.0 (Paso 5): herramientas web de SOLO LECTURA - Rust las valida
   // (allowlist, blocklist de IPs, MIME) y jamás tocan keys ni la URL custom
   'web_search',
   'fetch_url',
   'fetch_url_requires_confirmation',
-  // v0.5.0 (Paso 8): skills lazy — lectura contenida en appData/packages
+  // v0.5.0 (Paso 8): skills lazy - lectura contenida en appData/packages
   'packages_read_file',
 ])
 check('tools.ts invoca comandos', invoked.length >= 6, JSON.stringify(invoked))
@@ -61,15 +64,17 @@ for (const f of agentFiles) {
   }
 }
 
-// 3. AGENT_TOOLS es una lista cerrada con las 8 tools conocidas (6 de
-//    FS/comandos + 2 web de solo lectura, v0.5.0)
+// 3. AGENT_TOOLS es una lista cerrada (FS/comandos + web + skills lazy +
+//    delete_file y ask_user de v0.6.0)
 //    (se extraen por regex del source: el archivo usa alias "@/..." que node
 //    no resuelve, así que no se importa directamente)
 const toolNames = [...toolsSrc.matchAll(/^\s+name: '([a-z_]+)',$/gm)].map((m) => m[1]).sort()
 check(
-  'AGENT_TOOLS = 10 tools (FS/comandos + web + skills lazy)',
+  'AGENT_TOOLS = 12 tools (FS/comandos + delete + ask_user + web + skills lazy)',
   JSON.stringify(toolNames) ===
     JSON.stringify([
+      'ask_user',
+      'delete_file',
       'design_search',
       'execute_command',
       'fetch_url',
