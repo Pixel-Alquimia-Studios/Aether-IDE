@@ -162,4 +162,6 @@ export const SUBAGENT_TOOL_NAMES = new Set([
   'design_search',
   'write_file',
   'delete_file',
+  // Fase 2 (v0.6.0): los subagentes también pueden consultar al usuario
+  'ask_user',
 ])

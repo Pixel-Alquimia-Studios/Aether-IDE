@@ -6,6 +6,7 @@ import { searchUx } from '@/lib/agent/uxData'
 import { getPackageSkillIndex } from '@/lib/agent/packages'
 import { findSkillExact, searchSkills } from '@/lib/agent/skillSearch'
 import { evaluatePermission } from '@/lib/agent/permissions'
+import { parseAskUserArgs } from '@/lib/agent/askUser'
 import { useAgentStore } from '@/stores/agentStore'
 import type { ToolCall, ToolDef } from '@/types/ai'
 
@@ -23,6 +24,9 @@ const READ_ONLY_TOOL_NAMES = new Set([
   'fetch_url',
   'search_skills',
   'read_skill',
+  // Fase 2 (v0.6.0): interactiva — no toca el workspace ni la red, pero
+  // BLOQUEA el bucle hasta que el usuario responde (tarjeta del chat)
+  'ask_user',
 ])
 
 /** Skills lazy (Paso 8): SOLO se ofrecen al modelo si hay ≥1 paquete
@@ -165,6 +169,23 @@ export const AGENT_TOOLS: ToolDef[] = [
         path: { type: 'string', description: 'Ruta del archivo o carpeta a eliminar' },
       },
       required: ['path'],
+    },
+  },
+  {
+    name: 'ask_user',
+    description:
+      'Pregunta al usuario para aclarar requisitos o elegir entre enfoques ANTES de actuar. Úsalo SOLO cuando la decisión cambie materialmente el resultado (no para trivialidades). Bloquea tu ejecución hasta que el usuario responda con una de las opciones o con texto libre. Parámetros: {"question": "pregunta concreta y autocontenida", "options": ["opción A", "opción B"]}',
+    parameters: {
+      type: 'object',
+      properties: {
+        question: { type: 'string', description: 'Pregunta concreta y autocontenida' },
+        options: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Alternativas sugeridas (2-4 recomendado; el usuario también puede escribir texto libre)',
+        },
+      },
+      required: ['question'],
     },
   },
   {
@@ -575,6 +596,19 @@ export async function runTool(
         }
         await invoke('delete_file', { path, root: workspaceRoot })
         return `Archivo eliminado: ${path}`
+      }
+      case 'ask_user': {
+        // Fase 2 (v0.6.0): la IA consulta al usuario — bloquea el bucle hasta
+        // que responde (opción clicada o texto libre). Stop auto-responde
+        // con ASK_USER_STOPPED_ANSWER para no dejar el bucle colgado.
+        const parsed = parseAskUserArgs(args)
+        if (!parsed.ok) return parsed.error
+        const answer = await useAgentStore.getState().requestUserInput({
+          question: parsed.request.question,
+          options: parsed.request.options,
+          turnId,
+        })
+        return `Respuesta del usuario: ${answer}`
       }
       case 'execute_command': {
         const command = args.command
