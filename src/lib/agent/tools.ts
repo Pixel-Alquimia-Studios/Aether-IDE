@@ -28,7 +28,7 @@ const READ_ONLY_TOOL_NAMES = new Set([
 /** Skills lazy (Paso 8): SOLO se ofrecen al modelo si hay ≥1 paquete
  *  instalado — con cero paquetes son 0 tokens extra por turno */
 export const SKILL_TOOL_NAMES = new Set(['search_skills', 'read_skill'])
-const MUTATING_TOOL_NAMES = new Set(['write_file', 'execute_command'])
+const MUTATING_TOOL_NAMES = new Set(['write_file', 'execute_command', 'delete_file'])
 
 // Herramientas disponibles para el modo agente. write_file y execute_command
 // REQUIEREN confirmación del usuario antes de ejecutarse.
@@ -156,6 +156,18 @@ export const AGENT_TOOLS: ToolDef[] = [
     },
   },
   {
+    name: 'delete_file',
+    description:
+      'Elimina un archivo o carpeta del workspace. REQUIERE confirmación MANUAL del usuario SIEMPRE (nunca se auto-aprueba, ni siquiera con edición automática activada). Úsalo con extrema moderación: solo cuando la tarea lo pida explícitamente. Parámetros: {"path": "ruta del archivo o carpeta a eliminar"}',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Ruta del archivo o carpeta a eliminar' },
+      },
+      required: ['path'],
+    },
+  },
+  {
     name: 'execute_command',
     description:
       'Ejecuta un comando en la terminal del proyecto y devuelve exit code, stdout y stderr. En Windows se ejecuta con PowerShell (usa cmdlets: "Get-Content", "Get-ChildItem"; las rutas con espacios SIEMPRE entre comillas dobles); en Unix, con sh. El comando se ejecuta con el workspace como directorio actual (no necesitas "cd"). Timeout: 120s por defecto; usa el parámetro "timeout" (1-600, en SEGUNDOS) para comandos largos — al vencer, el proceso se TERMINA. REQUIERE confirmación del usuario. Parámetros: {"command": "comando a ejecutar", "timeout": 300}',
@@ -229,12 +241,16 @@ export async function runTool(
   if (!READ_ONLY_TOOL_NAMES.has(call.name) && !MUTATING_TOOL_NAMES.has(call.name)) {
     return `Herramienta desconocida: ${call.name}`
   }
-  // Hard-deny (M3): los subagentes de análisis son de SOLO LECTURA aunque el
-  // modelo llegue a "alucinar" una herramienta mutadora que no le ofrecimos
-  if (MUTATING_TOOL_NAMES.has(call.name) && readOnly) {
-    return 'DENEGADO: este subagente es de SOLO LECTURA — no puede modificar archivos ni ejecutar comandos.'
+  // M3 (v0.6.0): execute_command sigue VEDADO para subagentes — el modelo
+  // no puede "alucinar" ejecución. write_file y delete_file de subagentes/
+  // agentes de paquetes SÍ pasan, mediados por su propio flujo de
+  // aprobación (tarjeta Aceptar todo/Cancelar edición, o auto-aprobación
+  // SOLO con el permiso 'packages' del workspace; el borrado JAMÁS se
+  // auto-aprueba — regla inquebrantable).
+  if (call.name === 'execute_command' && readOnly) {
+    return 'DENEGADO: este subagente no puede ejecutar comandos — solo editar archivos bajo aprobación del usuario.'
   }
-  if (MUTATING_TOOL_NAMES.has(call.name)) {
+  if (MUTATING_TOOL_NAMES.has(call.name) && !readOnly) {
     const agent = useAgentStore.getState()
     if (agent.mode !== 'agent' || !agent.running) {
       return 'DENEGADO: solo el Modo Agente puede modificar, crear o eliminar archivos.'
@@ -463,7 +479,27 @@ export async function runTool(
         // automática queda SUSPENDIDA — siempre diálogo, aunque haya
         // permisos de workspace guardados
         const tainted = useAgentStore.getState().webTainted
-        if (!decision.auto || tainted) {
+
+        if (readOnly) {
+          // v0.6.0 (Fase 1): edición por SUBAGENTES / agentes de paquetes.
+          // Auto-aprobación SOLO con el permiso 'packages' del workspace
+          // (y nunca en rutas protegidas ni con tainting web). El resto
+          // pasa por la tarjeta "Aceptar todo" / "Cancelar edición": 'all'
+          // aprueba el resto de escrituras NO protegidas de la ejecución.
+          const store = useAgentStore.getState()
+          const pkg = evaluatePermission('package_write_file', workspaceRoot, { relativePath })
+          const autoNow = pkg.auto && !tainted
+          const sessionAll = store.subagentEditAll && !pkg.protectedPath && !tainted
+          if (store.subagentEditCancelled && !pkg.protectedPath) {
+            return 'DENEGADO: el usuario canceló la edición de este subagente (resto de la ejecución).'
+          }
+          if (!autoNow && !sessionAll) {
+            const choice = await store.requestSubagentEdit({ kind: 'write_file', path, content })
+            if (choice === 'cancel') {
+              return 'DENEGADO: el usuario canceló la edición de este subagente.'
+            }
+          }
+        } else if (!decision.auto || tainted) {
           const approved = await useAgentStore.getState().requestApproval({
             kind: 'write_file',
             path,
@@ -492,6 +528,53 @@ export async function runTool(
         })
         await invoke('write_file', { path, content })
         return `Archivo escrito correctamente: ${path}`
+      }
+      case 'delete_file': {
+        const path = resolvePath(String(args.path ?? ''), workspaceRoot)
+        if (!path.trim() || !path) {
+          return 'ERROR: falta "path" en los argumentos de delete_file.'
+        }
+        // Snapshot para Time Travel: si el archivo existe y es legible, el
+        // rollback podrá restaurarlo tras el borrado
+        let previousContent: string | null = null
+        const existed = await invoke<boolean>('file_exists', { path })
+        if (existed) {
+          try {
+            previousContent = await invoke<string>('read_file', { path })
+          } catch {
+            previousContent = null
+          }
+        }
+        if (readOnly) {
+          // REGLA INQUEBRANTABLE (Fase 1): el BORRADO jamás se auto-aprueba —
+          // ni con "Aceptar todo" previo ni con el permiso 'packages' del
+          // workspace. Cada borrado muestra su tarjeta y puede cancelar el
+          // resto de la ejecución.
+          const store = useAgentStore.getState()
+          if (store.subagentEditCancelled) {
+            return 'DENEGADO: el usuario canceló la edición de este subagente (resto de la ejecución).'
+          }
+          const choice = await store.requestSubagentEdit({ kind: 'delete_file', path })
+          if (choice === 'cancel') {
+            return 'DENEGADO: el usuario canceló la edición de este subagente.'
+          }
+        } else {
+          const approved = await useAgentStore.getState().requestApproval({
+            kind: 'delete_file',
+            path,
+          })
+          if (!approved) return 'DENEGADO: el usuario no aprobó eliminar este archivo.'
+        }
+        if (existed) {
+          useAgentStore.getState().addCheckpoint({
+            id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            turnId,
+            path,
+            previousContent,
+          })
+        }
+        await invoke('delete_file', { path, root: workspaceRoot })
+        return `Archivo eliminado: ${path}`
       }
       case 'execute_command': {
         const command = args.command

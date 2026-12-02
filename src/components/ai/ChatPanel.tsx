@@ -118,6 +118,10 @@ export function ChatPanel() {
   // C1: confirmación de acciones destructivas del agente
   const pendingApproval = useAgentStore((s) => s.pendingApproval)
   const resolveApproval = useAgentStore((s) => s.resolveApproval)
+  // v0.6.0 (Fase 1): edición propuesta por un subagente / agente de paquete
+  const pendingSubagentEdit = useAgentStore((s) => s.pendingSubagentEdit)
+  const subagentEditBotName = useAgentStore((s) => s.subagentEditBotName)
+  const resolveSubagentEdit = useAgentStore((s) => s.resolveSubagentEdit)
 
   const [input, setInput] = useState('')
   const [renaming, setRenaming] = useState(false)
@@ -745,12 +749,14 @@ const openSettings = useUiStore((s) => s.openSettings)
         {pendingApproval && (
           <div className="mb-1.5 rounded-lg border border-amber-500/40 bg-amber-500/[0.06] p-2.5 backdrop-blur-xl">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-400">
-              ⚠ {t('chat.confirmRequired')} —{' '}
+              ⚠ {t('chat.confirmRequired')} -{' '}
               {pendingApproval.kind === 'write_file'
                 ? t('chat.approvalWrite')
                 : pendingApproval.kind === 'fetch_url'
                   ? t('chat.approvalFetchUrl')
-                  : t('chat.approvalCommand')}
+                  : pendingApproval.kind === 'delete_file'
+                    ? t('chat.approvalDelete')
+                    : t('chat.approvalCommand')}
             </p>
             {pendingApproval.kind === 'fetch_url' ? (
               <p className="mt-1 break-all font-mono text-[11px] text-aether-text">
@@ -765,6 +771,10 @@ const openSettings = useUiStore((s) => s.openSettings)
                   {pendingApproval.content}
                 </pre>
               </>
+            ) : pendingApproval.kind === 'delete_file' ? (
+              <p className="mt-1 break-all font-mono text-[11px] text-aether-text">
+                {formatDisplayPath(pendingApproval.path)}
+              </p>
             ) : (
               <pre className="mt-1 overflow-auto whitespace-pre-wrap rounded bg-aether-bg px-2 py-1.5 font-mono text-[12px] text-aether-text">
                 {pendingApproval.command}
@@ -797,6 +807,62 @@ const openSettings = useUiStore((s) => s.openSettings)
                 ✕ {t('chat.deny')}
               </button>
             </div>
+          </div>
+        )}
+        {/* v0.6.0 (Fase 1): edición propuesta por un subagente/agente de
+            paquete. "Aceptar todo" aprueba esta edición y las siguientes NO
+            protegidas de la ejecución; "Cancelar edición" deniega esta y
+            todas las siguientes. El borrado SIEMPRE vuelve a preguntar. */}
+        {pendingSubagentEdit && (
+          <div
+            className={`mb-1.5 rounded-lg border p-2.5 backdrop-blur-xl ${
+              pendingSubagentEdit.kind === 'delete_file'
+                ? 'border-red-500/40 bg-red-500/[0.06]'
+                : 'border-aether-accent/40 bg-aether-accent/[0.06]'
+            }`}
+          >
+            <p className="text-[11px] font-semibold text-aether-text">
+              {pendingSubagentEdit.kind === 'delete_file'
+                ? `🗑 ${t('chat.subagentDeleteTitle')}`
+                : `✏️ ${t('chat.subagentEditTitle')}`}
+              {subagentEditBotName && (
+                <span className="text-aether-text-dim"> — {subagentEditBotName}</span>
+              )}
+            </p>
+            <p className="mt-1 break-all font-mono text-[11px] text-aether-text">
+              {formatDisplayPath(pendingSubagentEdit.path)}
+            </p>
+            {pendingSubagentEdit.content !== undefined && (
+              <pre className="mt-1 max-h-36 overflow-auto whitespace-pre-wrap rounded bg-aether-bg px-2 py-1.5 font-mono text-[11px] leading-relaxed text-aether-text-dim">
+                {pendingSubagentEdit.content}
+              </pre>
+            )}
+            <div className="mt-2 flex gap-2 flex-wrap">
+              {pendingSubagentEdit.kind === 'delete_file' ? (
+                <button
+                  onClick={() => resolveSubagentEdit('once')}
+                  className="rounded bg-gradient-to-br from-red-600 to-red-500 px-3 py-1 text-[12px] font-medium text-white transition-shadow hover:shadow-[0_0_10px_rgba(239,68,68,0.4)]"
+                >
+                  🗑 {t('chat.approveDelete')}
+                </button>
+              ) : (
+                <button
+                  onClick={() => resolveSubagentEdit('all')}
+                  className="rounded bg-gradient-to-br from-emerald-600 to-emerald-500 px-3 py-1 text-[12px] font-medium text-white transition-shadow hover:shadow-[0_0_10px_rgba(16,185,129,0.4)]"
+                >
+                  ✓ {t('chat.editAll')}
+                </button>
+              )}
+              <button
+                onClick={() => resolveSubagentEdit('cancel')}
+                className="rounded border border-aether-border bg-aether-bg px-3 py-1 text-[12px] font-medium text-aether-text-dim transition-colors hover:text-aether-text"
+              >
+                ✕ {t('chat.cancelEdit')}
+              </button>
+            </div>
+            {pendingSubagentEdit.kind === 'delete_file' && (
+              <p className="mt-1.5 text-[10px] text-aether-text-dim">{t('chat.deleteAlwaysAsks')}</p>
+            )}
           </div>
         )}
         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">

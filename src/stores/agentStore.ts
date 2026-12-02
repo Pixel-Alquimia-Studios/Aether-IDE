@@ -62,7 +62,7 @@ const estimateTokens = (value: unknown): number => {
 
 /** Detalle completo de la acción pendiente (lo que el usuario debe ver ANTES de aprobar) */
 export interface PendingApproval {
-  kind: 'write_file' | 'execute_command' | 'fetch_url'
+  kind: 'write_file' | 'execute_command' | 'fetch_url' | 'delete_file'
   path?: string
   content?: string
   command?: string
@@ -72,10 +72,32 @@ export interface PendingApproval {
   allowWorkspace?: boolean
 }
 
+/**
+ * v0.6.0 (Fase 1): edición solicitada por un SUBAGENTE / agente de PAQUETE.
+ * La tarjeta del chat ofrece dos botones: "Aceptar todo" (aprueba esta
+ * edición y las siguientes NO protegidas de la ejecución) y "Cancelar
+ * edición" (deniega esta y todas las siguientes). El BORRADO jamás se
+ * beneficia de "Aceptar todo": siempre muestra la tarjeta de nuevo.
+ */
+export interface PendingSubagentEdit {
+  kind: 'write_file' | 'delete_file'
+  path: string
+  /** Solo write_file: el contenido completo propuesto */
+  content?: string
+}
+
+/** Elección del usuario sobre una edición de subagente */
+export type SubagentEditChoice = 'once' | 'all' | 'cancel'
+
 // El resolver vive en el módulo del store (no en el componente): así Stop
 // puede auto-denegar una aprobación pendiente y el bucle nunca queda colgado
 // esperando una UI que no existe.
 let approvalResolver: ((approved: boolean) => void) | null = null
+
+// Sesión de edición del subagente EN CURSO: el resolver vive aquí (módulo)
+// y los flags 'all'/'cancelled' viven en el ESTADO del store (tools.ts los
+// lee con getState()). Se reinician al ARRANCAR cada ejecución de subagente.
+let subagentEditResolver: ((choice: SubagentEditChoice) => void) | null = null
 
 // M9 (v0.3.1): taskId del paso LLM en vuelo — Stop puede abortarlo en Rust
 // (chat_stop) en vez de esperar a que el modelo termine el paso completo
@@ -88,6 +110,14 @@ interface AgentState {
   running: boolean
   /** Acción destructiva pendiente de confirmación (diálogo en ChatPanel) */
   pendingApproval: PendingApproval | null
+  /** v0.6.0: edición pendiente de un subagente (tarjeta Aceptar todo/Cancelar) */
+  pendingSubagentEdit: PendingSubagentEdit | null
+  /** Nombre del bot cuya edición está en curso (para la tarjeta) */
+  subagentEditBotName: string | null
+  /** Sesión de edición: 'all' = el usuario aceptó todo (escrituras no protegidas) */
+  subagentEditAll: boolean
+  /** Sesión de edición: 'cancelled' = denegar el resto de la ejecución */
+  subagentEditCancelled: boolean
   /**
    * Tainting (Paso 5c): true cuando el turno consumió contenido web
    * (web_search / fetch_url). Mientras dure el TURNO, write_file y
@@ -106,6 +136,12 @@ interface AgentState {
   /** Bloquea el bucle hasta que el usuario apruebe/deniegue (C1) */
   requestApproval: (details: PendingApproval) => Promise<boolean>
   resolveApproval: (approved: boolean) => void
+  /** v0.6.0 (Fase 1): bloquea el bucle hasta que el usuario elige para la
+   *  edición propuesta por el subagente ('once' | 'all' | 'cancel') */
+  requestSubagentEdit: (details: PendingSubagentEdit) => Promise<SubagentEditChoice>
+  resolveSubagentEdit: (choice: SubagentEditChoice) => void
+  /** Reinicia la sesión de edición (al arrancar cada ejecución de subagente) */
+  resetSubagentEditSession: (botName: string | null) => void
   /** Reemplaza los pasos mostrados (al reanudar un chat desde el historial) */
   setSteps: (steps: AgentStep[]) => void
   addCheckpoint: (checkpoint: AgentCheckpoint) => void
@@ -124,11 +160,15 @@ interface AgentState {
   ) => Promise<void>
 }
 
-export const useAgentStore = create<AgentState>()((set) => ({
+export const useAgentStore = create<AgentState>()((set, get) => ({
   mode: 'plan',
   steps: [],
   running: false,
   pendingApproval: null,
+  pendingSubagentEdit: null,
+  subagentEditBotName: null,
+  subagentEditAll: false,
+  subagentEditCancelled: false,
   webTainted: false,
   error: null,
   checkpoints: [],
@@ -145,6 +185,31 @@ export const useAgentStore = create<AgentState>()((set) => ({
     approvalResolver = null
     set({ pendingApproval: null })
     resolver?.(approved)
+  },
+  requestSubagentEdit: (details) =>
+    new Promise((resolve) => {
+      subagentEditResolver = resolve
+      set({ pendingSubagentEdit: details })
+    }),
+  resolveSubagentEdit: (choice) => {
+    const resolver = subagentEditResolver
+    subagentEditResolver = null
+    // 'once' NO toca la sesión: la tarjeta solo aparece cuando no hay 'all'
+    set((state) => ({
+      pendingSubagentEdit: null,
+      subagentEditAll: choice === 'all' ? true : state.subagentEditAll,
+      subagentEditCancelled: choice === 'cancel' ? true : state.subagentEditCancelled,
+    }))
+    resolver?.(choice)
+  },
+  resetSubagentEditSession: (botName) => {
+    subagentEditResolver = null
+    set({
+      pendingSubagentEdit: null,
+      subagentEditBotName: botName,
+      subagentEditAll: false,
+      subagentEditCancelled: false,
+    })
   },
   setSteps: (steps) => set({ steps }),
   renameCheckpointPaths: (oldPath, newPath, isDir) =>
@@ -182,6 +247,13 @@ export const useAgentStore = create<AgentState>()((set) => ({
     } else {
       set({ stopRequested: true })
     }
+    // v0.6.0: una edición de subagente pendiente también se auto-cancela
+    const editResolver = subagentEditResolver
+    subagentEditResolver = null
+    if (editResolver) {
+      set({ pendingSubagentEdit: null, stopRequested: true, subagentEditCancelled: true })
+      editResolver('cancel')
+    }
   },
 
   // Bucle de razonamiento (tool loop): el frontend orquesta los pasos.
@@ -205,9 +277,12 @@ export const useAgentStore = create<AgentState>()((set) => ({
     // Turno asociado a este run (para checkpoints y rollback del Time Travel)
     const turn = turnId ?? makeId()
     const isSubagent = !!subagent
-    // Tainting (Paso 5c): cada turno NACE limpio — si el turno anterior
+    // Tainting (Paso 5c): cada turno NACE limpio - si el turno anterior
     // consumió contenido web, su suspensión de auto-aprobación no se arrastra
     set({ webTainted: false })
+    // v0.6.0 (Fase 1): cada ejecución de subagente nace con la sesión de
+    // edición limpia ('ask') — "Aceptar todo" NO sobrevive a otra ejecución
+    get().resetSubagentEditSession(subagent?.botName ?? null)
 
     // Modo agente: asegura la sesión de chat (título desde la orden) y
     // registra la tarea como mensaje para que quede en el historial
