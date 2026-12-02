@@ -9,6 +9,8 @@ import {
   watchWorkspace,
 } from '@/lib/workspace/fs'
 import { MOCK_FILE_TREE } from '@/lib/workspace/mockWorkspace'
+import { collectFilePathKeys, findOrphanTabs } from '@/lib/workspace/orphanTabs'
+import { useEditorStore } from '@/stores/editorStore'
 import type { FileNode } from '@/types/workspace'
 
 interface WorkspaceState {
@@ -64,6 +66,14 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
     try {
       const fileTree = await readDir(rootPath)
       set({ fileTree, error: null })
+      // B-12 (v0.6.0): cerrar pestañas huérfanas — un archivo borrado
+      // externamente dejaba su pestaña abierta para siempre. Las dirty
+      // se conservan (guardan edición del usuario)
+      const editor = useEditorStore.getState()
+      const treeKeys = collectFilePathKeys(fileTree)
+      for (const id of findOrphanTabs(editor.tabs, treeKeys, rootPath)) {
+        editor.closeTab(id)
+      }
     } catch (e) {
       set({ error: e instanceof Error ? e.message : String(e) })
     }
