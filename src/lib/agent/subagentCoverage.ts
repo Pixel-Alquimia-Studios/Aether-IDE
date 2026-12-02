@@ -119,8 +119,27 @@ export function decideCoverage(
 }
 
 /**
+ * Serialización ESTABLE (B-15, v0.6.0): JSON con las claves de los objetos
+ * ordenadas recursivamente. JSON.stringify es sensible al orden de las
+ * claves — {"a":1,"b":2} y {"b":2,"a":1} son LA MISMA llamada al modelo
+ * pero generaban claves distintas y la detección de repetición no las
+ * contaba juntas.
+ */
+export function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value ?? null)
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`
+  const keys = Object.keys(value as Record<string, unknown>).sort()
+  const parts = keys.map((k) => {
+    const v = (value as Record<string, unknown>)[k]
+    return `${JSON.stringify(k)}:${stableStringify(v)}`
+  })
+  return `{${parts.join(',')}}`
+}
+
+/**
  * Detección de repetición: la misma herramienta con los mismos argumentos
  * N veces seguidas. 3ª consecutiva → aviso; 4ª → cerrar.
+ * La clave usa stableStringify (B-15): insensible al orden de las claves.
  */
 export interface RepeatState {
   key: string
@@ -132,7 +151,7 @@ export function trackRepeat(
   name: string,
   args: unknown,
 ): { state: RepeatState; warn: boolean; stop: boolean } {
-  const key = name + '|' + JSON.stringify(args ?? {})
+  const key = name + '|' + stableStringify(args ?? {})
   if (prev && prev.key === key) {
     const count = prev.count + 1
     return { state: { key, count }, warn: count === 3, stop: count >= 4 }

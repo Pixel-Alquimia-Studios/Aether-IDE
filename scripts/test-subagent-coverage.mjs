@@ -96,5 +96,18 @@ check('args distintos reinician', diff.warn === false && diff.stop === false && 
 const otherTool = cov.trackRepeat(third.state, 'search_files', { path: 'src/a.ts' })
 check('otra herramienta reinicia', otherTool.state.count === 1)
 
+console.log('== stableStringify (B-15, v0.6.0) ==')
+check('claves en distinto orden = misma cadena', cov.stableStringify({ a: 1, b: 2 }) === cov.stableStringify({ b: 2, a: 1 }))
+check('orden recursivo en objetos anidados', cov.stableStringify({ x: { d: 1, c: 2 } }) === cov.stableStringify({ x: { c: 2, d: 1 } }))
+check('arrays conservan orden', cov.stableStringify([1, 2]) !== cov.stableStringify([2, 1]))
+check('primitivos estables', cov.stableStringify('x') === '"x"' && cov.stableStringify(null) === 'null' && cov.stableStringify(undefined) === 'null')
+check('stringify exacto con claves ordenadas', cov.stableStringify({ b: 2, a: 1 }) === '{"a":1,"b":2}')
+console.log('== trackRepeat con claves canónicas ==')
+const s1 = cov.trackRepeat(null, 'read_file', { path: 'a.ts', start_line: 1 })
+const s2 = cov.trackRepeat(s1.state, 'read_file', { start_line: 1, path: 'a.ts' })
+check('mismos args con claves reordenadas cuentan juntos', s2.state.count === 2 && s2.warn === false)
+const s3 = cov.trackRepeat(s2.state, 'read_file', { start_line: 1, path: 'a.ts' })
+check('3ª con claves reordenadas → aviso', s3.warn === true)
+
 console.log(failures === 0 ? '\nTODO OK' : `\n${failures} FALLOS`)
 process.exit(failures === 0 ? 0 : 1)
