@@ -76,6 +76,8 @@ export default function App() {
   const reloadExternally = useEditorStore((s) => s.reloadExternally)
   const gitRefresh = useGitStore((s) => s.refresh)
   const rootPath = useWorkspaceStore((s) => s.rootPath)
+  // B-16 (v0.6.0): banner de sesión corrupta en cuarentena
+  const sessionQuarantined = useUiStore((s) => s.sessionQuarantined)
 
   // Refresh del estado git y del HISTORIAL DE CHATS al abrir/cambiar de
   // workspace (los chats son por carpeta). Si el chat activo pertenece a otra
@@ -151,6 +153,20 @@ export default function App() {
   return (
     <div className="flex h-full flex-col">
       <MenuBar />
+      {/* B-16 (v0.6.0): la sesión anterior estaba corrupta y fue cuarentenada
+          (session.json.corrupt) — feedback visible, arranque con defaults */}
+      {sessionQuarantined && (
+        <div className="flex items-center justify-between gap-2 border-b border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[12px] text-amber-400">
+          <span>⚠ {t('session.quarantined')}</span>
+          <button
+            title={t('session.quarantineDismiss')}
+            onClick={() => useUiStore.setState({ sessionQuarantined: false })}
+            className="rounded px-1.5 text-amber-400 hover:bg-amber-500/20"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <div className="flex min-h-0 flex-1">
         <ActivityBar />
         {sidebarVisible && <Sidebar />}

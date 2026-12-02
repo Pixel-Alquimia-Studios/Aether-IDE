@@ -670,11 +670,14 @@ pub fn load_session(app: AppHandle) -> Result<Option<SessionData>, String> {
     match serde_json::from_str(&raw) {
         Ok(session) => Ok(Some(session)),
         Err(_e) => {
-            // M11 (v0.3.1): cuarentena — el archivo corrupto se aparta para
+            // M11 (v0.3.1): cuarentena - el archivo corrupto se aparta para
             // que el SIGUIENTE arranque no vuelva a fallar eternamente; la
             // app arranca con defaults
             let quarantined = dir.join("session.json.corrupt");
             let _ = fs::rename(&file, &quarantined);
+            // B-16 (v0.6.0): la cuarentena ya NO es silenciosa — la UI
+            // muestra un banner (la sesión anterior no se restauró)
+            let _ = app.emit("session-quarantined", ());
             Ok(None)
         }
     }
