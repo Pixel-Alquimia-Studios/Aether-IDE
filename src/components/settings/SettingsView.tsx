@@ -6,6 +6,7 @@ import { saveCustomBaseUrl } from '@/lib/ai/api'
 import { filterModels } from '@/lib/ai/modelFilter'
 import { getHomeDir, getPermissions, isUnsafeWorkspace, setPermissions } from '@/lib/agent/permissions'
 import { AboutSection } from '@/components/settings/AboutSection'
+import { FeedbackSection } from '@/components/settings/FeedbackSection'
 import { PackagesSection } from '@/components/settings/PackagesSection'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -204,6 +205,16 @@ export function SettingsView() {
               📦 {t('settings.packages')}
             </button>
             <button
+              onClick={() => setSection('feedback')}
+              className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
+                section === 'feedback'
+                  ? 'bg-aether-accent/20 text-white'
+                  : 'text-aether-text hover:bg-white/5'
+              }`}
+            >
+              📝 {t('settings.feedbackTitle')}
+            </button>
+            <button
               onClick={() => setSection('about')}
               className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
                 section === 'about'
@@ -220,6 +231,8 @@ export function SettingsView() {
             <PermissionsSection />
           ) : section === 'packages' ? (
             <PackagesSection />
+          ) : section === 'feedback' ? (
+            <FeedbackSection />
           ) : section === 'about' ? (
             <AboutSection />
           ) : (

@@ -4,7 +4,13 @@ import { create } from 'zustand'
 // FLOTANTE (settingsOpen), no una vista central que reemplaza al editor
 export type SidebarView = 'explorer' | 'search' | 'ai' | 'git' | 'extensions'
 /** Secciones internas del panel de Ajustes (vive aquí para navegación externa) */
-export type SettingsSection = 'general' | 'providers' | 'permissions' | 'packages' | 'about'
+export type SettingsSection =
+  | 'general'
+  | 'providers'
+  | 'permissions'
+  | 'packages'
+  | 'feedback'
+  | 'about'
 
 interface UiState {
   activeView: SidebarView
