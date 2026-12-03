@@ -1,0 +1,7 @@
+# Archivos FIRMADOS (Minisign): NUNCA convertir line endings — un CRLF
+# introducido por autocrlf rompe la verificación de la firma del catálogo
+Packages-downloadable/packages/index.json -text
+Packages-downloadable/packages/index.json.minisig -text
+
+# Zips: binarios puros
+Packages-downloadable/packages/*.zip binary

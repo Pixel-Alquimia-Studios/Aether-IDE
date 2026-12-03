@@ -59,7 +59,11 @@ console.log('== 2. Catálogo firmado: verificación obligatoria ==')
 check('refreshCatalog llama al comando Rust que verifica', storeSrc.includes("invoke<CatalogEntry[]>('packages_catalog_refresh')"))
 check('fallo de firma → estado error (bloqueado)', storeSrc.includes("catalogStatus: 'error'"))
 check('catálogo con error NO se borra (se conserva el anterior verificado)', !storeSrc.includes('set({ catalog: [], catalogStatus'))
-check('Rust: verificación minisign ANTES de cargar el store', /pk\.verify\(&index_bytes, &signature, false\)[\s\S]{0,900}set_catalog/.test(rustSrc))
+check(
+  'Rust: verificación minisign ANTES de cargar el store (helper verify_catalog_signature)',
+  /pk\.verify\(index_bytes, &signature, false\)/.test(rustSrc) &&
+    /verify_catalog_signature\(&index_bytes, &sig_bytes\)\?;[\s\S]{0,900}set_catalog/.test(rustSrc),
+)
 check('Rust: pubkey embebida (no es la del actualizador)', rustSrc.includes('PACKAGES_PUBKEY') && !rustSrc.includes('dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY5OTE5QTExNDkwMzk5MTkK'))
 check('Rust: sanity de ids y sha256 en las entradas', /validate_package_id\(&entry\.id\)/.test(rustSrc) && rustSrc.includes("entry.sha256.len() != 64"))
 

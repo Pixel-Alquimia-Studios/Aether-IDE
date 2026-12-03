@@ -623,11 +623,14 @@ async fn install_from_bytes_into(
 const PACKAGES_PUBKEY: &str =
     "RWTff65K4A/0tMjgBZySe/9UuJ77t1KOWChNHfdg8H6r00YgEOc9A6qX";
 /// Catálogo + firma: assets del release PRERELEASE pkgs-v* (no pisa
-/// releases/latest ni rompe el latest.json del actualizador)
+/// releases/latest ni rompe el latest.json del actualizador).
+/// v0.6.0: pkgs-v1.0.1 (8 paquetes). pkgs-v1.0.0 mantiene COPIA de los
+/// mismos index.json + index.json.minisig por compatibilidad con las
+/// versiones 0.5.x ya publicadas (su URL está hardcodeada allí).
 const PACKAGES_INDEX_URL: &str =
-    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.0/index.json";
+    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/index.json";
 const PACKAGES_INDEX_SIG_URL: &str =
-    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.0/index.json.minisig";
+    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/index.json.minisig";
 
 #[derive(Debug, Deserialize)]
 struct SignedIndex {
@@ -662,6 +665,24 @@ async fn download_capped(client: &reqwest::Client, url: &str, cap: usize) -> Res
     Ok(out)
 }
 
+/// Verifica la firma minisign del catálogo EXACTAMENTE como la app: clave
+/// pública embebida + minisign-verify (sin legacy). Expuesta como helper
+/// para el test de regresión B-catalog (los bytes del index.json del repo
+/// deben verificar SIEMPRE — un CRLF introducido por git rompe la firma).
+fn verify_catalog_signature(
+    index_bytes: &[u8],
+    sig_bytes: &[u8],
+) -> Result<(), String> {
+    let sig_text =
+        String::from_utf8(sig_bytes.to_vec()).map_err(|_| "La firma del catálogo no es UTF-8".to_string())?;
+    let pk = PublicKey::from_base64(PACKAGES_PUBKEY)
+        .map_err(|e| format!("Clave pública del catálogo inválida (contacta al equipo): {e}"))?;
+    let signature =
+        Signature::decode(&sig_text).map_err(|e| format!("Firma del catálogo malformada: {e}"))?;
+    pk.verify(index_bytes, &signature, false)
+        .map_err(|e| format!("El catálogo NO pasó la verificación minisign: {e}"))
+}
+
 /// Descarga el catálogo + su firma minisign, VERIFICA la firma contra la
 /// clave pública embebida y carga las entradas en el store. Sin firma
 /// válida el catálogo anterior se conserva (jamás se instala de un catálogo
@@ -676,14 +697,7 @@ pub async fn packages_catalog_refresh() -> Result<Vec<CatalogEntry>, String> {
     let index_bytes = download_capped(&client, PACKAGES_INDEX_URL, MAX_INDEX_BYTES).await?;
     let sig_bytes = download_capped(&client, PACKAGES_INDEX_SIG_URL, MAX_SIG_BYTES).await?;
 
-    let sig_text = String::from_utf8(sig_bytes)
-        .map_err(|_| "La firma del catálogo no es UTF-8".to_string())?;
-    let pk = PublicKey::from_base64(PACKAGES_PUBKEY)
-        .map_err(|e| format!("Clave pública del catálogo inválida (contacta al equipo): {e}"))?;
-    let signature = Signature::decode(&sig_text)
-        .map_err(|e| format!("Firma del catálogo malformada: {e}"))?;
-    pk.verify(&index_bytes, &signature, false)
-        .map_err(|e| format!("El catálogo NO pasó la verificación minisign: {e}"))?;
+    verify_catalog_signature(&index_bytes, &sig_bytes)?;
 
     let parsed: SignedIndex =
         serde_json::from_slice(&index_bytes).map_err(|e| format!("index.json inválido: {e}"))?;
@@ -753,6 +767,21 @@ mod tests {
     }
 
     // ---- validate_entry_name: zip-slip, ADS, reservados, extensiones ----
+
+    #[test]
+    fn catalogo_del_repo_verifica_con_clave_embebida() {
+        // Regresión: el index.json publicado debe verificar SIEMPRE contra
+        // PACKAGES_PUBKEY con la MISMA función que usa la app. Un cambio de
+        // line endings (CRLF por autocrlf de git) rompe la firma — por eso
+        // index.json y su .minisig van con `-text` en .gitattributes.
+        let index = include_bytes!("../../Packages-downloadable/packages/index.json");
+        let sig = include_bytes!("../../Packages-downloadable/packages/index.json.minisig");
+        assert!(index.windows(2).all(|w| w != b"\r\n"), "index.json debe ser LF puro");
+        verify_catalog_signature(index, sig).expect("el catálogo del repo debe verificar");
+        // Y el JSON parsea con entradas válidas
+        let parsed: SignedIndex = serde_json::from_slice(index).expect("index.json válido");
+        assert!(parsed.packages.len() >= 8, "8 paquetes (v0.6.0)");
+    }
 
     #[test]
     fn entradas_validas_del_zip() {
