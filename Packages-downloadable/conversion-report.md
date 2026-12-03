@@ -1,13 +1,13 @@
 # Reporte de conversión → paquetes universales (v0.6.0, Fase 5)
 
-- Fecha: 2026-12-03T18:24:40.754Z
+- Fecha: 2026-12-03T19:27:02.544Z
 - Fuentes: `Packages-downloadable/sources/` (gitignored)
 - Todos los zips incluyen `LICENSE` + `NOTICE.md` en su raíz
 - Tag de release: `pkgs-v1.0.1`
 
 ## ECC Suite (`ecc:ecc-suite` v1.0.1)
 
-- sha256: `825ee16949939951744e22aca0734c0148d1122f9b346759587805242817fcbb`
+- sha256: `bd19699738e8565b34bb5fc640cd1da7968a370caa58fb210a15f2dec94b7507`
 - Tamaño: 1233 KB
 
 **Agentes incluidos (13, 2 con edición mediada):**
@@ -89,7 +89,7 @@
 
 ## Animate CSS Skill (`ecc:animate-css-skill` v1.0.0)
 
-- sha256: `d1268f41a5ba43c8dcd64354eb3dedb82a4a134e5d262eb5893182e25fe0dfbb`
+- sha256: `5d9db99d59c03453b0cea6e947072b6959d582c5681d913ed000a1cecafd3145`
 - Tamaño: 12 KB
 
 ### Animate CSS Skill (`ecc:animate-css-skill` v1.0.0)
@@ -100,7 +100,7 @@
 
 ## Anime.js Skills (`ecc:animejs-skills` v1.0.0)
 
-- sha256: `013f276892222d8dfa0b2aaa3ed80351c921c56b77efee360dcfdea828484d72`
+- sha256: `13345af7f0fef37468211e4d9e4616952069771c87979e4a4ab6ed03caadf8d3`
 - Tamaño: 13 KB
 
 ### Anime.js Skills (`ecc:animejs-skills` v1.0.0)
@@ -111,7 +111,7 @@
 
 ## GSAP Skills (`ecc:gsap-skills` v1.0.0)
 
-- sha256: `c72ab6811120dae28c60e51d81bbeb7bd89db86fd93be9eae25858f7be69239c`
+- sha256: `e14d252a2487c5f0c290d8f82fdc2dbbb03ce866d4d17f2e1b4c8e905d13c941`
 - Tamaño: 37 KB
 
 ### GSAP Skills (`ecc:gsap-skills` v1.0.0)
@@ -122,7 +122,7 @@
 
 ## Impeccable (`ecc:impeccable` v1.0.0)
 
-- sha256: `3118a57c60392d6f8c6f632367d47b1fb318acc06b6a6ae140c9af2fef878b24`
+- sha256: `4c4bbfe2f138c18f9159a8243f49f298555cbf3136c3bda649424d2220eff701`
 - Tamaño: 10 KB
 
 ### Impeccable (`ecc:impeccable` v1.0.0)
@@ -133,7 +133,7 @@
 
 ## UI UX Pro Max Skill (`ecc:ui-ux-pro-max-skill` v1.0.0)
 
-- sha256: `f4e80cc02e4ff9e8165ff37e118114b95adfff75608322ad2e47260e31a4c7cd`
+- sha256: `1cfb8e47da9ad94bcd2b03d0548061b7d36c2064795c5ac7437a865a05762d3a`
 - Tamaño: 26 KB
 
 ### UI UX Pro Max Skill (`ecc:ui-ux-pro-max-skill` v1.0.0)
@@ -144,7 +144,7 @@
 
 ## Web Animation Skills (`ecc:web-animation-skills` v1.0.0)
 
-- sha256: `90832153ed3197dbccac8db7280bdff74e89526e8a3c74551e208a9152f3c3da`
+- sha256: `b1acfec1ca954f6c751c7ab3608f35a1946485608580db6585bbabd1cd3e1ccb`
 - Tamaño: 44 KB
 
 ### Web Animation Skills (`ecc:web-animation-skills` v1.0.0)
@@ -153,8 +153,19 @@
 - Licencia: MIT License — texto completo incluido en LICENSE (copiado literal del upstream).
 
 
+## PDF Coding (`ecc:pdf-coding` v1.0.0)
+
+- sha256: `961bf480e33edc1ee954eb93431d800ef49fcae5f7deb2150d7103eadb2ffa56`
+- Tamaño: 33 KB
+
+### PDF Coding (`ecc:pdf-coding` v1.0.0)
+
+- 1 skill principal (pdf) + 2 docs satélite (FORMS.md, REFERENCE.md) indexados como skills
+- Licencia: Apache License 2.0 — texto completo incluido en LICENSE (LICENSE.txt de la propia skill, copiado literal). Atribución adicional en NOTICE.md, que incorpora el THIRD_PARTY_NOTICES.md del upstream.
+
+
 ## Catálogo
 
-Paquetes: `ecc:ecc-suite`, `ecc:animate-css-skill`, `ecc:animejs-skills`, `ecc:gsap-skills`, `ecc:impeccable`, `ecc:ui-ux-pro-max-skill`, `ecc:web-animation-skills`
+Paquetes: `ecc:ecc-suite`, `ecc:animate-css-skill`, `ecc:animejs-skills`, `ecc:gsap-skills`, `ecc:impeccable`, `ecc:ui-ux-pro-max-skill`, `ecc:web-animation-skills`, `ecc:pdf-coding`
 
 Empaquetado por Aether IDE v0.6.0 (Packages-downloadable). El catálogo se firma con Minisign y la integridad de cada zip se ancla con sha256 en index.json.

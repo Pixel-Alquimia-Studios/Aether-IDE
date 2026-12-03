@@ -481,6 +481,50 @@ const skillPackages = [
       }
     },
   },
+  {
+    slug: 'pdf-coding',
+    name: 'PDF Coding',
+    version: '1.0.0',
+    description:
+      'Skill oficial de Anthropic para procesar PDFs: leer, crear, combinar, dividir, rellenar formularios, OCR y más (solo la skill pdf)',
+    upstream: 'https://github.com/anthropics/skills (fuente local pdf-coding, carpeta skills/pdf)',
+    license: {
+      source: 'pdf-coding/skills/pdf/LICENSE.txt',
+      note: 'Apache License 2.0 — texto completo incluido en LICENSE (LICENSE.txt de la propia skill, copiado literal). Atribución adicional en NOTICE.md, que incorpora el THIRD_PARTY_NOTICES.md del upstream.',
+    },
+    /** El NOTICE de este paquete incorpora el THIRD_PARTY_NOTICES.md upstream */
+    noticeExtra: () => {
+      const tp = src('pdf-coding', 'THIRD_PARTY_NOTICES.md')
+      return fs.existsSync(tp)
+        ? `---\n\n# THIRD_PARTY_NOTICES (upstream, copiado literal)\n\n${fs.readFileSync(tp, 'utf8')}`
+        : ''
+    },
+    build: () => {
+      const dir = src('pdf-coding', 'skills', 'pdf')
+      const files = {}
+      const main = toSkillFile(path.join(dir, 'SKILL.md'), 'pdf')
+      files['skills/pdf.md'] = strToU8(main.content)
+      // Docs satélite de la misma skill (sin frontmatter upstream) → skills
+      // indexables independientes
+      for (const [file, suffix, desc] of [
+        ['FORMS.md', 'pdf-forms', 'Rellenado de formularios PDF paso a paso (skill pdf de Anthropic)'],
+        ['REFERENCE.md', 'pdf-reference', 'Referencia avanzada de procesamiento de PDF (skill pdf de Anthropic)'],
+      ]) {
+        const p = path.join(dir, file)
+        if (fs.existsSync(p)) {
+          const doc = toSkillFile(p, suffix, desc)
+          files[`skills/${suffix}.md`] = strToU8(doc.content)
+        }
+      }
+      return {
+        files,
+        summary:
+          '1 skill principal (pdf) + 2 docs satélite (FORMS.md, REFERENCE.md) indexados como skills',
+        modifications:
+          'Frontmatter normalizado al formato universal de Aether; los scripts Python (scripts/*.py) quedaron fuera porque el formato de paquete solo admite .md — el skill indica cómo recrearlos.',
+      }
+    },
+  },
 ]
 
 for (const def of skillPackages) {
@@ -506,7 +550,7 @@ for (const def of skillPackages) {
           { name: def.name, version: def.version, upstream: def.upstream, licenseNote: def.license.note },
           result.summary,
           result.modifications,
-        ),
+        ) + (typeof def.noticeExtra === 'function' ? `\n${def.noticeExtra()}` : ''),
       ),
     },
     reportLines: [
@@ -517,10 +561,6 @@ for (const def of skillPackages) {
       '',
     ],
   })
-}
-
-if (!fs.existsSync(src('pdf-coding'))) {
-  console.warn('AVISO: pdf-coding no está en sources/ — se omite (añade la fuente y re-ejecuta).')
 }
 
 // ============================================================
