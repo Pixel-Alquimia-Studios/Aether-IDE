@@ -8,7 +8,7 @@
 
 React + TypeScript · Rust (Tauri v2) · Monaco Editor
 
-[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.5.2-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
+[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.6.0-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
 
 </div>
 
@@ -32,7 +32,7 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 - **Modo Agente con tool-calling**: `read_file`, `search_files`, `list_directory`, `write_file` y `execute_command` — con **confirmación del usuario** para acciones destructivas
 - **Subagentes de análisis de solo lectura**: `/qa` (BugBot 🐛), `/security` (SecBot 🛡), `/audit` (AuditBot 📋) y `/ux` (UxBot 🎨, guía de diseño basada en el motor BM25 de ui-ux-pro-max) — reportan hallazgos con badges de severidad sin tocar tu código
 - **Herramientas web**: `web_search` (Wikipedia, npm, PyPI) y `fetch_url` con allowlist de dominios y confirmación fuera de ella — bloqueo de redes privadas, revalidación por salto y **tainting**: si el turno consumió contenido web, las escrituras piden confirmación siempre
-- **Paquetes instalables** (Ajustes → 📦): catálogo firmado con minisign, verificación sha256, límites estrictos de zip y skills bajo demanda (`search_skills`/`read_skill`) que solo viajan al modelo si hay paquetes instalados — primer paquete: **ECC Suite** (11 subagentes + 311 skills de la comunidad ECC)
+- **Paquetes instalables** (Ajustes → 📦): catálogo firmado con minisign, verificación sha256, límites estrictos de zip y skills bajo demanda (`search_skills`/`read_skill`) que solo viajan al modelo si hay paquetes instalados — **8 paquetes**: ECC Suite v1.0.1 (13 agentes con edición mediada + 311 skills), PDF Coding (Anthropic, Apache 2.0) y 6 paquetes de skills de animación/UX; todos con LICENSE + NOTICE.md dentro del zip
 - **Agent Time Travel**: checkpoints automáticos antes de cada escritura; editar/eliminar un mensaje anterior **revierte los archivos** aplicados desde ese punto
 - **Menciones `@`**: adjunta archivos (`@main.ts`), el archivo actual (`@current`) o la estructura del workspace (`@codebase`) al contexto del LLM
 - **Inline completions** (ghost text) aceptables con Tab, con debounce inteligente
@@ -60,7 +60,19 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 
 > Los instaladores son *self-contained* (no requieren instalación previa de nada) e incluyen toda la app empaquetada localmente.
 
-### v0.5.2 *(actual)*
+### v0.6.0 *(actual)*
+
+> 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
+
+| Archivo | Tipo | Tamaño |
+|---|---|---|
+| [aether-ide-0.6.0-x64-portable.exe](downloads/0.6.0/aether-ide-0.6.0-x64-portable.exe) | **Portable** — ejecutable suelto, sin instalación (Windows x64) | 12,55 MB |
+| [aether-ide-0.6.0-x64-setup.exe](downloads/0.6.0/aether-ide-0.6.0-x64-setup.exe) | Instalador NSIS (Windows x64) | 5,98 MB |
+| [aether-ide-0.6.0-x64.msi](downloads/0.6.0/aether-ide-0.6.0-x64.msi) | Instalador MSI (Windows x64) | 7,51 MB |
+
+> ⬆ Los usuarios de v0.3.0+ reciben esta actualización automáticamente (botón **⬆ Actualizar**).
+
+### v0.5.2
 
 > 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
 
@@ -203,6 +215,39 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 > ℹ️ El ejecutable **portable** de esta versión no está disponible — los portables existen a partir de **v0.1.2**.
 
 ## 📋 Changelog
+
+### v0.6.0 — "Subagentes con edición, ask_user y ecosistema firmado"
+
+Release de **colaboración y ecosistema**: los subagentes pueden ahora EDITAR archivos bajo tu control explícito, la IA puede hacerte preguntas con opciones y campo libre, puedes invocar skills con `@skills:`, enviar recomendaciones directas al canal del equipo y el catálogo de paquetes crece a **8** (todos firmados con Minisign y con licencias dentro de cada zip).
+
+**Añadido — Permisos de subagentes y paquetes**
+- **Edición mediada**: los subagentes/agentes de paquetes pueden escribir y eliminar archivos SIEMPRE con tu aprobación — tarjeta con botón verde **Aceptar todo** (Edit All) y botón gris **Cancelar edición** (Cancel Edit); "Aceptar todo" solo cubre escrituras no protegidas de esa ejecución
+- **Borrado con candado**: `delete_file` exige confirmación manual SIEMPRE (tarjeta roja individual), incluso con la edición automática activada
+- **Permisos granulares**: Ajustes → Permisos del agente añade *"Edición de paquetes y subagentes"* (Preguntar siempre por defecto / Aceptar automáticamente); las rutas protegidas (`.env`, `.git/`, `package.json`…) y el tainting web suspenden cualquier auto-aprobación
+- **Nueva herramienta `delete_file`** con snapshot de Time Travel previo (el rollback puede restaurar lo borrado)
+
+**Añadido — ask_user con stepper multi-pregunta**
+- La IA puede preguntarte ANTES de actuar: `ask_user` acepta UNA pregunta o HASTA 5 juntas — el stepper de la tarjeta muestra `1 / N` con **Atrás**/**Siguiente** que conservan lo seleccionado/escrito, y **Enviar** manda todas las respuestas juntas
+- Respuesta por opción clicada o texto libre SIEMPRE disponible (*Otra respuesta...*); Stop con la tarjeta abierta no cuelga el bucle
+
+**Añadido — Skills bajo demanda**
+- `@skills:` en el chat despliega las skills indexadas de tus paquetes (filtrado difuso + navegación con teclado); la seleccionada viaja al contexto del turno como dato no confiable
+- Sin mención explícita, la IA decide de forma autónoma vía `search_skills`/`read_skill` SOLO cuando la tarea lo amerita
+
+**Añadido — Recomendaciones → Discord**
+- Nueva pestaña en Ajustes: texto plano con contador (2000 chars), envío al canal del equipo con detección de conexión y cooldown anti-spam de 5 minutos; el webhook viaja embebido en compilación — nunca en el repo ni el frontend
+
+**Añadido — Ecosistema de paquetes firmado (8)**
+- **ECC Suite v1.0.1**: 13 agentes (ahora con edición mediada) + 311 skills
+- **6 paquetes nuevos de skills**: Animate CSS Skill (con animate.css v4.1.1), Anime.js Skills, GSAP Skills (8), Impeccable, UI UX Pro Max Skill (7) y Web Animation Skills (9)
+- **PDF Coding**: la skill oficial de Anthropic para procesar PDFs (Apache 2.0)
+- **Licencias dentro de cada zip**: `LICENSE` + `NOTICE.md` con atribución y modificaciones, aceptados y verificados por el instalador
+- Catálogo firmado con Minisign: 8 paquetes (tag `pkgs-v1.0.1`)
+
+**Corregido (diferidos de 0.5.2)**
+- Las pestañas de archivos borrados externamente se cierran solas al refrescar el árbol (las modificadas se conservan)
+- La detección de llamadas repetidas del agente ya no depende del orden de las claves JSON
+- Una sesión corrupta avisa con un banner visible en lugar de arrancar en silencio con valores por defecto
 
 ### v0.5.2 — "Seguridad y estabilidad"
 
