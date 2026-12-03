@@ -37,7 +37,18 @@ const skillSearchSrc = read('src/lib/agent/skillSearch.ts')
 
 // ============================================================
 console.log('== 1. Sección Paquetes en Ajustes ==')
-check("'packages' en SettingsSection", uiSrc.includes("'general' | 'providers' | 'permissions' | 'packages' | 'about'"))
+// El tipo puede estar formateado en una o varias líneas (CRLF): se acota
+// por anclas en vez de regex de línea en blanco
+const typeStart = uiSrc.indexOf('export type SettingsSection =')
+const typeEnd = uiSrc.indexOf('interface UiState')
+const settingsSectionType =
+  typeStart >= 0 && typeEnd > typeStart ? uiSrc.slice(typeStart, typeEnd) : ''
+check(
+  "'packages' en SettingsSection (v0.6.0 añade 'feedback')",
+  settingsSectionType.includes("'packages'") &&
+    settingsSectionType.includes("'general'") &&
+    settingsSectionType.includes("'feedback'"),
+)
 check('PackagesSection existe y usa el store', sectionSrc.includes('usePackagesStore'))
 check('nav 📦 en SettingsView', settingsSrc.includes("📦 {t('settings.packages')}"))
 check('rama del ternario renderiza PackagesSection', /section === 'packages' \? \([\s\S]{0,60}PackagesSection \/>/.test(settingsSrc))

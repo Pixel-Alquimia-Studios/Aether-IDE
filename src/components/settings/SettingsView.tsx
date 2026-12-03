@@ -6,6 +6,7 @@ import { saveCustomBaseUrl } from '@/lib/ai/api'
 import { filterModels } from '@/lib/ai/modelFilter'
 import { getHomeDir, getPermissions, isUnsafeWorkspace, setPermissions } from '@/lib/agent/permissions'
 import { AboutSection } from '@/components/settings/AboutSection'
+import { FeedbackSection } from '@/components/settings/FeedbackSection'
 import { PackagesSection } from '@/components/settings/PackagesSection'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -204,6 +205,16 @@ export function SettingsView() {
               📦 {t('settings.packages')}
             </button>
             <button
+              onClick={() => setSection('feedback')}
+              className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
+                section === 'feedback'
+                  ? 'bg-aether-accent/20 text-white'
+                  : 'text-aether-text hover:bg-white/5'
+              }`}
+            >
+              📝 {t('settings.feedbackTitle')}
+            </button>
+            <button
               onClick={() => setSection('about')}
               className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
                 section === 'about'
@@ -220,6 +231,8 @@ export function SettingsView() {
             <PermissionsSection />
           ) : section === 'packages' ? (
             <PackagesSection />
+          ) : section === 'feedback' ? (
+            <FeedbackSection />
           ) : section === 'about' ? (
             <AboutSection />
           ) : (
@@ -696,7 +709,9 @@ function ProviderDetail({ provider }: { provider: ProviderInfo }) {
 function PermissionsSection() {
   const t = useT()
   const rootPath = useWorkspaceStore((s) => s.rootPath)
-  const current = rootPath ? getPermissions(rootPath) : { write: 'ask' as const, execute: 'ask' as const }
+  const current = rootPath
+    ? getPermissions(rootPath)
+    : { write: 'ask' as const, execute: 'ask' as const, packages: 'ask' as const }
   // Workspace inseguro (raíz de unidad o el HOME del usuario): los permisos
   // automáticos no se pueden conceder — el backend y el parser lo fuerzan
   const home = getHomeDir()
@@ -775,6 +790,43 @@ function PermissionsSection() {
             {current.execute === 'safe' && (
               <p className="max-w-md text-[11px] leading-relaxed text-aether-text-dim">
                 {t('perm.safeList')}
+              </p>
+            )}
+          </section>
+
+          {/* v0.6.0 (Fase 1): edición por parte de subagentes / agentes de
+              paquetes. Por defecto 'ask' — la tarjeta del chat pide
+              confirmación. 'allow' auto-aprueba SOLO write_file: el borrado
+              (delete_file) SIEMPRE pide confirmación manual. */}
+          <section>
+            <label className="text-[11px] font-semibold uppercase tracking-wider text-aether-text-dim">
+              {t('perm.packagesLabel')}
+            </label>
+            <div className="mt-2 space-y-1">
+              <button
+                onClick={() => setPermissions(rootPath, { packages: 'ask' })}
+                className={`block w-full max-w-md rounded border px-3 py-2 text-left text-[13px] transition-colors ${
+                  current.packages === 'ask'
+                    ? 'border-aether-accent bg-aether-accent/10 text-white'
+                    : 'border-aether-border bg-aether-bg text-aether-text-dim hover:border-aether-border hover:text-aether-text'
+                }`}
+              >
+                {t('perm.packagesAsk')}
+              </button>
+              <button
+                onClick={() => setPermissions(rootPath, { packages: 'allow' })}
+                className={`block w-full max-w-md rounded border px-3 py-2 text-left text-[13px] transition-colors ${
+                  current.packages === 'allow'
+                    ? 'border-aether-accent bg-aether-accent/10 text-white'
+                    : 'border-aether-border bg-aether-bg text-aether-text-dim hover:border-aether-border hover:text-aether-text'
+                }`}
+              >
+                {t('perm.packagesAllow')}
+              </button>
+            </div>
+            {current.packages === 'allow' && (
+              <p className="max-w-md text-[11px] leading-relaxed text-aether-text-dim">
+                {t('perm.packagesAllowNote')}
               </p>
             )}
           </section>

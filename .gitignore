@@ -47,5 +47,9 @@ keys/
 # en local; a GitHub solo van los zips construidos + index.json firmado
 Packages-downloadable/_sources/
 
+# Fuentes locales de referencia para v0.6.0 (conversión de paquetes):
+# permanecen en disco para consulta, pero no se versionan
+Packages-downloadable/sources/
+
 # Builds del firmador (herramienta dev)
 scripts/packages-signer/target/

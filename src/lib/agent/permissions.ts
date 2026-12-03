@@ -18,9 +18,14 @@ export type ExecutePermission = 'ask' | 'safe'
 export interface WorkspacePermissions {
   write: WritePermission
   execute: ExecutePermission
+  /** v0.6.0 (Fase 1): edición por parte de subagentes/agentes de PAQUETES.
+   *  'allow' auto-aprueba SOLO write_file de subagentes — el borrado
+   *  (delete_file) SIEMPRE pide confirmación manual, y el tainting web
+   *  suspende cualquier auto-aprobación. */
+  packages: WritePermission
 }
 
-const DEFAULT_PERMISSIONS: WorkspacePermissions = { write: 'ask', execute: 'ask' }
+const DEFAULT_PERMISSIONS: WorkspacePermissions = { write: 'ask', execute: 'ask', packages: 'ask' }
 
 const STORAGE_KEY = 'aether-ide-agent-permissions'
 
@@ -93,6 +98,8 @@ export function getPermissions(rootPath: string, isWindows = true): WorkspacePer
   return {
     write: perms.write === 'allow' ? 'allow' : 'ask',
     execute: perms.execute === 'safe' ? 'safe' : 'ask',
+    // v0.6.0: entradas de storage viejas sin el campo → 'ask' (fail-closed)
+    packages: perms.packages === 'allow' ? 'allow' : 'ask',
   }
 }
 
@@ -115,6 +122,7 @@ export function setPermissions(
   storage.workspaces[key] = {
     write: perms.write === 'allow' ? 'allow' : 'ask',
     execute: perms.execute === 'safe' ? 'safe' : 'ask',
+    packages: perms.packages === 'allow' ? 'allow' : 'ask',
   }
   writeStorage(storage)
 }
@@ -357,7 +365,7 @@ function isGitSafe(args: string[]): boolean {
 
 // ============ Evaluación de permisos para una acción ============
 
-export type AgentActionType = 'write_file' | 'execute_command'
+export type AgentActionType = 'write_file' | 'execute_command' | 'package_write_file'
 
 export interface PermissionDecision {
   auto: boolean
@@ -396,6 +404,18 @@ export function evaluatePermission(
       return decision
     }
     decision.auto = perms.write === 'allow'
+  }
+
+  // v0.6.0 (Fase 1): edición por SUBAGENTES / agentes de paquetes. Se
+  // auto-aprueba SOLO con el permiso 'packages' del workspace; las rutas
+  // protegidas piden confirmación SIEMPRE, y el borrado ni siquiera pasa
+  // por aquí (delete_file jamás se auto-aprueba — regla inquebrantable).
+  if (action === 'package_write_file') {
+    if (options?.relativePath && isProtectedPath(options.relativePath)) {
+      decision.protectedPath = true
+      return decision
+    }
+    decision.auto = perms.packages === 'allow'
   }
 
   if (action === 'execute_command') {

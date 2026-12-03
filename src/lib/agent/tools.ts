@@ -6,6 +6,7 @@ import { searchUx } from '@/lib/agent/uxData'
 import { getPackageSkillIndex } from '@/lib/agent/packages'
 import { findSkillExact, searchSkills } from '@/lib/agent/skillSearch'
 import { evaluatePermission } from '@/lib/agent/permissions'
+import { parseAskUserArgs } from '@/lib/agent/askUser'
 import { useAgentStore } from '@/stores/agentStore'
 import type { ToolCall, ToolDef } from '@/types/ai'
 
@@ -23,12 +24,15 @@ const READ_ONLY_TOOL_NAMES = new Set([
   'fetch_url',
   'search_skills',
   'read_skill',
+  // Fase 2 (v0.6.0): interactiva — no toca el workspace ni la red, pero
+  // BLOQUEA el bucle hasta que el usuario responde (tarjeta del chat)
+  'ask_user',
 ])
 
 /** Skills lazy (Paso 8): SOLO se ofrecen al modelo si hay ≥1 paquete
  *  instalado — con cero paquetes son 0 tokens extra por turno */
 export const SKILL_TOOL_NAMES = new Set(['search_skills', 'read_skill'])
-const MUTATING_TOOL_NAMES = new Set(['write_file', 'execute_command'])
+const MUTATING_TOOL_NAMES = new Set(['write_file', 'execute_command', 'delete_file'])
 
 // Herramientas disponibles para el modo agente. write_file y execute_command
 // REQUIEREN confirmación del usuario antes de ejecutarse.
@@ -156,6 +160,54 @@ export const AGENT_TOOLS: ToolDef[] = [
     },
   },
   {
+    name: 'delete_file',
+    description:
+      'Elimina un archivo o carpeta del workspace. REQUIERE confirmación MANUAL del usuario SIEMPRE (nunca se auto-aprueba, ni siquiera con edición automática activada). Úsalo con extrema moderación: solo cuando la tarea lo pida explícitamente. Parámetros: {"path": "ruta del archivo o carpeta a eliminar"}',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Ruta del archivo o carpeta a eliminar' },
+      },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'ask_user',
+    description:
+      'Pregunta al usuario para aclarar requisitos o elegir entre enfoques ANTES de actuar. Úsalo SOLO cuando la decisión cambie materialmente el resultado (no para trivialidades). Bloquea tu ejecución hasta que el usuario responde. Acepta UNA pregunta o VARIAS juntas (máx 5) con el formulario: {"questions": [{"question": "…", "options": ["A", "B"]}, …]} — también sigue aceptando la forma simple {"question": "…", "options": ["A", "B"]}. El usuario responde cada pregunta con una opción o texto libre; recibes todas las respuestas numeradas.',
+    parameters: {
+      type: 'object',
+      properties: {
+        question: {
+          type: 'string',
+          description: 'Forma simple: una pregunta concreta y autocontenida',
+        },
+        options: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Forma simple: alternativas sugeridas (2-4 recomendado; el usuario también puede escribir texto libre)',
+        },
+        questions: {
+          type: 'array',
+          description: 'Forma multi (preferida): hasta 5 preguntas con sus alternativas',
+          items: {
+            type: 'object',
+            properties: {
+              question: { type: 'string', description: 'Pregunta concreta y autocontenida' },
+              options: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'Alternativas sugeridas (opcional; texto libre siempre disponible)',
+              },
+            },
+            required: ['question'],
+          },
+        },
+      },
+      required: [],
+    },
+  },
+  {
     name: 'execute_command',
     description:
       'Ejecuta un comando en la terminal del proyecto y devuelve exit code, stdout y stderr. En Windows se ejecuta con PowerShell (usa cmdlets: "Get-Content", "Get-ChildItem"; las rutas con espacios SIEMPRE entre comillas dobles); en Unix, con sh. El comando se ejecuta con el workspace como directorio actual (no necesitas "cd"). Timeout: 120s por defecto; usa el parámetro "timeout" (1-600, en SEGUNDOS) para comandos largos — al vencer, el proceso se TERMINA. REQUIERE confirmación del usuario. Parámetros: {"command": "comando a ejecutar", "timeout": 300}',
@@ -229,12 +281,16 @@ export async function runTool(
   if (!READ_ONLY_TOOL_NAMES.has(call.name) && !MUTATING_TOOL_NAMES.has(call.name)) {
     return `Herramienta desconocida: ${call.name}`
   }
-  // Hard-deny (M3): los subagentes de análisis son de SOLO LECTURA aunque el
-  // modelo llegue a "alucinar" una herramienta mutadora que no le ofrecimos
-  if (MUTATING_TOOL_NAMES.has(call.name) && readOnly) {
-    return 'DENEGADO: este subagente es de SOLO LECTURA — no puede modificar archivos ni ejecutar comandos.'
+  // M3 (v0.6.0): execute_command sigue VEDADO para subagentes — el modelo
+  // no puede "alucinar" ejecución. write_file y delete_file de subagentes/
+  // agentes de paquetes SÍ pasan, mediados por su propio flujo de
+  // aprobación (tarjeta Aceptar todo/Cancelar edición, o auto-aprobación
+  // SOLO con el permiso 'packages' del workspace; el borrado JAMÁS se
+  // auto-aprueba — regla inquebrantable).
+  if (call.name === 'execute_command' && readOnly) {
+    return 'DENEGADO: este subagente no puede ejecutar comandos — solo editar archivos bajo aprobación del usuario.'
   }
-  if (MUTATING_TOOL_NAMES.has(call.name)) {
+  if (MUTATING_TOOL_NAMES.has(call.name) && !readOnly) {
     const agent = useAgentStore.getState()
     if (agent.mode !== 'agent' || !agent.running) {
       return 'DENEGADO: solo el Modo Agente puede modificar, crear o eliminar archivos.'
@@ -463,7 +519,27 @@ export async function runTool(
         // automática queda SUSPENDIDA — siempre diálogo, aunque haya
         // permisos de workspace guardados
         const tainted = useAgentStore.getState().webTainted
-        if (!decision.auto || tainted) {
+
+        if (readOnly) {
+          // v0.6.0 (Fase 1): edición por SUBAGENTES / agentes de paquetes.
+          // Auto-aprobación SOLO con el permiso 'packages' del workspace
+          // (y nunca en rutas protegidas ni con tainting web). El resto
+          // pasa por la tarjeta "Aceptar todo" / "Cancelar edición": 'all'
+          // aprueba el resto de escrituras NO protegidas de la ejecución.
+          const store = useAgentStore.getState()
+          const pkg = evaluatePermission('package_write_file', workspaceRoot, { relativePath })
+          const autoNow = pkg.auto && !tainted
+          const sessionAll = store.subagentEditAll && !pkg.protectedPath && !tainted
+          if (store.subagentEditCancelled && !pkg.protectedPath) {
+            return 'DENEGADO: el usuario canceló la edición de este subagente (resto de la ejecución).'
+          }
+          if (!autoNow && !sessionAll) {
+            const choice = await store.requestSubagentEdit({ kind: 'write_file', path, content })
+            if (choice === 'cancel') {
+              return 'DENEGADO: el usuario canceló la edición de este subagente.'
+            }
+          }
+        } else if (!decision.auto || tainted) {
           const approved = await useAgentStore.getState().requestApproval({
             kind: 'write_file',
             path,
@@ -492,6 +568,73 @@ export async function runTool(
         })
         await invoke('write_file', { path, content })
         return `Archivo escrito correctamente: ${path}`
+      }
+      case 'delete_file': {
+        const path = resolvePath(String(args.path ?? ''), workspaceRoot)
+        if (!path.trim() || !path) {
+          return 'ERROR: falta "path" en los argumentos de delete_file.'
+        }
+        // Snapshot para Time Travel: si el archivo existe y es legible, el
+        // rollback podrá restaurarlo tras el borrado
+        let previousContent: string | null = null
+        const existed = await invoke<boolean>('file_exists', { path })
+        if (existed) {
+          try {
+            previousContent = await invoke<string>('read_file', { path })
+          } catch {
+            previousContent = null
+          }
+        }
+        if (readOnly) {
+          // REGLA INQUEBRANTABLE (Fase 1): el BORRADO jamás se auto-aprueba —
+          // ni con "Aceptar todo" previo ni con el permiso 'packages' del
+          // workspace. Cada borrado muestra su tarjeta y puede cancelar el
+          // resto de la ejecución.
+          const store = useAgentStore.getState()
+          if (store.subagentEditCancelled) {
+            return 'DENEGADO: el usuario canceló la edición de este subagente (resto de la ejecución).'
+          }
+          const choice = await store.requestSubagentEdit({ kind: 'delete_file', path })
+          if (choice === 'cancel') {
+            return 'DENEGADO: el usuario canceló la edición de este subagente.'
+          }
+        } else {
+          const approved = await useAgentStore.getState().requestApproval({
+            kind: 'delete_file',
+            path,
+          })
+          if (!approved) return 'DENEGADO: el usuario no aprobó eliminar este archivo.'
+        }
+        if (existed) {
+          useAgentStore.getState().addCheckpoint({
+            id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            turnId,
+            path,
+            previousContent,
+          })
+        }
+        await invoke('delete_file', { path, root: workspaceRoot })
+        return `Archivo eliminado: ${path}`
+      }
+      case 'ask_user': {
+        // Fase 2 (v0.6.0): la IA consulta al usuario — bloquea el bucle hasta
+        // que responde (opción clicada o texto libre). Con la forma multi
+        // `questions[]` el stepper del chat recoge TODAS las respuestas y
+        // llegan juntas, numeradas y alineadas a las preguntas. Stop
+        // auto-responde con una marca por pregunta (bucle nunca colgado).
+        const parsed = parseAskUserArgs(args)
+        if (!parsed.ok) return parsed.error
+        const answers = await useAgentStore.getState().requestUserInput({
+          questions: parsed.request.questions,
+          turnId,
+        })
+        if (parsed.request.questions.length === 1) {
+          return `Respuesta del usuario: ${answers[0] ?? ''}`
+        }
+        const lines = parsed.request.questions.map(
+          (q, i) => `${i + 1}. ${q.question}: ${answers[i] ?? '[sin respuesta]'}`,
+        )
+        return `Respuestas del usuario:\n${lines.join('\n')}`
       }
       case 'execute_command': {
         const command = args.command

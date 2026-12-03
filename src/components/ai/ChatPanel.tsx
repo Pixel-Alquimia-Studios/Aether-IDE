@@ -8,10 +8,13 @@ import { collectTurnIdsFrom, rollbackTurns } from '@/lib/agent/rollback'
 import { getChatCommands } from '@/lib/agent/commands'
 import type { ChatCommand } from '@/lib/agent/commands'
 import { detectSubagent, SUBAGENTS } from '@/lib/agent/subagents'
+import { getPackageSkillIndex, type PackageSkillIndexEntry } from '@/lib/agent/packages'
+import { usePackagesStore } from '@/stores/packagesStore'
 import { fuzzyScore } from '@/lib/commands/fuzzy'
 import { useT } from '@/lib/i18n'
 import { formatDisplayPath } from '@/lib/workspace/format'
 import { useAgentStore } from '@/stores/agentStore'
+import type { PendingUserInput } from '@/stores/agentStore'
 import { useChatStore } from '@/stores/chatStore'
 import { useEditorStore } from '@/stores/editorStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -118,6 +121,13 @@ export function ChatPanel() {
   // C1: confirmación de acciones destructivas del agente
   const pendingApproval = useAgentStore((s) => s.pendingApproval)
   const resolveApproval = useAgentStore((s) => s.resolveApproval)
+  // v0.6.0 (Fase 1): edición propuesta por un subagente / agente de paquete
+  const pendingSubagentEdit = useAgentStore((s) => s.pendingSubagentEdit)
+  const subagentEditBotName = useAgentStore((s) => s.subagentEditBotName)
+  const resolveSubagentEdit = useAgentStore((s) => s.resolveSubagentEdit)
+  // Fase 2: tarjeta(s) ask_user de la IA (stepper con opciones + texto libre)
+  const pendingUserInput = useAgentStore((s) => s.pendingUserInput)
+  const resolveUserInput = useAgentStore((s) => s.resolveUserInput)
 
   const [input, setInput] = useState('')
   const [renaming, setRenaming] = useState(false)
@@ -125,6 +135,9 @@ export function ChatPanel() {
   const [mentionQuery, setMentionQuery] = useState<string | null>(null)
   const [mentionIndex, setMentionIndex] = useState(0)
   const [mentions, setMentions] = useState<MentionContext[]>([])
+  // Fase 3 (v0.6.0): popup de skills tras @skills: (null = cerrado)
+  const [skillQuery, setSkillQuery] = useState<string | null>(null)
+  const [skillIndex, setSkillIndex] = useState(0)
   // Menú de comandos "/" (fase E): query tras el slash, o null si está cerrado
   const [slashQuery, setSlashQuery] = useState<string | null>(null)
   const [slashIndex, setSlashIndex] = useState(0)
@@ -196,6 +209,8 @@ const openSettings = useUiStore((s) => s.openSettings)
     const options = walk(fileTree)
     options.push({ kind: 'codebase', label: 'codebase' })
     options.push({ kind: 'current', label: 'current' })
+    // Fase 3: entrada estática que abre el popup de skills (@skills:)
+    options.push({ kind: 'skill', label: 'skills:' })
     return options
   }, [fileTree])
 
@@ -209,6 +224,25 @@ const openSettings = useUiStore((s) => s.openSettings)
       .slice(0, MAX_MENTION_RESULTS)
       .map((r) => r.opt)
   }, [mentionQuery, mentionOptions])
+
+  // Fase 3 (v0.6.0): índice de skills de los paquetes instalados para @skills:.
+  // `installed` como dependencia re-indexa al instalar/desinstalar paquetes.
+  const installedPackages = usePackagesStore((s) => s.installed)
+  const skillOptions = useMemo<PackageSkillIndexEntry[]>(() => {
+    void installedPackages
+    return getPackageSkillIndex()
+  }, [installedPackages])
+
+  const filteredSkillOptions = useMemo<PackageSkillIndexEntry[]>(() => {
+    const q = (skillQuery ?? '').toLowerCase()
+    if (q === '') return skillOptions.slice(0, MAX_MENTION_RESULTS)
+    return skillOptions
+      .map((s) => ({ s, score: fuzzyScore(q, `${s.name} ${s.description} ${s.packageId}`) }))
+      .filter((r) => r.score !== null)
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+      .slice(0, MAX_MENTION_RESULTS)
+      .map((r) => r.s)
+  }, [skillQuery, skillOptions])
 
   // Comandos "/" filtrados difusamente sobre nombre + descripción
   const filteredCommands = useMemo<ChatCommand[]>(() => {
@@ -226,11 +260,22 @@ const openSettings = useUiStore((s) => s.openSettings)
     setInput(value)
     const mentionMatch = /@([^\s@]*)$/.exec(value)
     if (mentionMatch) {
-      setMentionQuery(mentionMatch[1])
+      const q = mentionMatch[1]
+      // Fase 3: @skills:... abre el popup de skills de paquetes instalados
+      if (q.toLowerCase().startsWith('skills:')) {
+        setSkillQuery(q.slice('skills:'.length))
+        setSkillIndex(0)
+        setMentionQuery(null)
+        setSlashQuery(null)
+        return
+      }
+      setMentionQuery(q)
       setMentionIndex(0)
       setSlashQuery(null)
+      setSkillQuery(null)
       return
     }
+    setSkillQuery(null)
     // Menú de comandos: "/" al inicio del input o tras espacio/salto de línea
     // (no interfiere con rutas como src/lib)
     const slashMatch = /(^|\s)\/(\w*)$/.exec(value)
@@ -243,11 +288,45 @@ const openSettings = useUiStore((s) => s.openSettings)
   }
 
   const selectMention = (m: MentionContext): void => {
+    // Fase 3: la entrada estática "skills:" no añade pill — reescribe el
+    // token a @skills: y abre el popup de skills
+    if (m.kind === 'skill' && !m.skillPath) {
+      setInput((prev) => prev.replace(/@([^\s@]*)$/, '@skills:'))
+      setMentionQuery(null)
+      setSkillQuery('')
+      setSkillIndex(0)
+      return
+    }
     setMentions((prev) =>
-      prev.some((p) => p.kind === m.kind && p.path === m.path) ? prev : [...prev, m],
+      prev.some((p) => p.kind === m.kind && p.path === m.path && p.skillPath === m.skillPath)
+        ? prev
+        : [...prev, m],
     )
     setInput((prev) => prev.replace(/@([^\s@]*)$/, ''))
     setMentionQuery(null)
+    setSkillQuery(null)
+  }
+
+  /** Fase 3: selecciona una skill del popup @skills: — añade la pill y
+   *  limpia el token @skills:... del input */
+  const selectSkill = (entry: PackageSkillIndexEntry): void => {
+    setMentions((prev) =>
+      prev.some(
+        (p) => p.kind === 'skill' && p.packageId === entry.packageId && p.skillPath === entry.path,
+      )
+        ? prev
+        : [
+            ...prev,
+            {
+              kind: 'skill' as const,
+              label: entry.name,
+              packageId: entry.packageId,
+              skillPath: entry.path,
+            },
+          ],
+    )
+    setInput((prev) => prev.replace(/@([^\s@]*)$/, ''))
+    setSkillQuery(null)
   }
 
   const removeMention = (index: number): void => {
@@ -301,6 +380,29 @@ const openSettings = useUiStore((s) => s.openSettings)
       }
       if (e.key === 'Escape') {
         setSlashQuery(null)
+        return
+      }
+    }
+    // Fase 3: navegación del popup de skills (@skills:)
+    if (skillQuery !== null && filteredSkillOptions.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setSkillIndex((i) => Math.min(i + 1, filteredSkillOptions.length - 1))
+        return
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setSkillIndex((i) => Math.max(i - 1, 0))
+        return
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault()
+        const opt = filteredSkillOptions[skillIndex]
+        if (opt) selectSkill(opt)
+        return
+      }
+      if (e.key === 'Escape') {
+        setSkillQuery(null)
         return
       }
     }
@@ -745,12 +847,14 @@ const openSettings = useUiStore((s) => s.openSettings)
         {pendingApproval && (
           <div className="mb-1.5 rounded-lg border border-amber-500/40 bg-amber-500/[0.06] p-2.5 backdrop-blur-xl">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-400">
-              ⚠ {t('chat.confirmRequired')} —{' '}
+              ⚠ {t('chat.confirmRequired')} -{' '}
               {pendingApproval.kind === 'write_file'
                 ? t('chat.approvalWrite')
                 : pendingApproval.kind === 'fetch_url'
                   ? t('chat.approvalFetchUrl')
-                  : t('chat.approvalCommand')}
+                  : pendingApproval.kind === 'delete_file'
+                    ? t('chat.approvalDelete')
+                    : t('chat.approvalCommand')}
             </p>
             {pendingApproval.kind === 'fetch_url' ? (
               <p className="mt-1 break-all font-mono text-[11px] text-aether-text">
@@ -765,6 +869,10 @@ const openSettings = useUiStore((s) => s.openSettings)
                   {pendingApproval.content}
                 </pre>
               </>
+            ) : pendingApproval.kind === 'delete_file' ? (
+              <p className="mt-1 break-all font-mono text-[11px] text-aether-text">
+                {formatDisplayPath(pendingApproval.path)}
+              </p>
             ) : (
               <pre className="mt-1 overflow-auto whitespace-pre-wrap rounded bg-aether-bg px-2 py-1.5 font-mono text-[12px] text-aether-text">
                 {pendingApproval.command}
@@ -798,6 +906,68 @@ const openSettings = useUiStore((s) => s.openSettings)
               </button>
             </div>
           </div>
+        )}
+        {/* v0.6.0 (Fase 1): edición propuesta por un subagente/agente de
+            paquete. "Aceptar todo" aprueba esta edición y las siguientes NO
+            protegidas de la ejecución; "Cancelar edición" deniega esta y
+            todas las siguientes. El borrado SIEMPRE vuelve a preguntar. */}
+        {pendingSubagentEdit && (
+          <div
+            className={`mb-1.5 rounded-lg border p-2.5 backdrop-blur-xl ${
+              pendingSubagentEdit.kind === 'delete_file'
+                ? 'border-red-500/40 bg-red-500/[0.06]'
+                : 'border-aether-accent/40 bg-aether-accent/[0.06]'
+            }`}
+          >
+            <p className="text-[11px] font-semibold text-aether-text">
+              {pendingSubagentEdit.kind === 'delete_file'
+                ? `🗑 ${t('chat.subagentDeleteTitle')}`
+                : `✏️ ${t('chat.subagentEditTitle')}`}
+              {subagentEditBotName && (
+                <span className="text-aether-text-dim"> — {subagentEditBotName}</span>
+              )}
+            </p>
+            <p className="mt-1 break-all font-mono text-[11px] text-aether-text">
+              {formatDisplayPath(pendingSubagentEdit.path)}
+            </p>
+            {pendingSubagentEdit.content !== undefined && (
+              <pre className="mt-1 max-h-36 overflow-auto whitespace-pre-wrap rounded bg-aether-bg px-2 py-1.5 font-mono text-[11px] leading-relaxed text-aether-text-dim">
+                {pendingSubagentEdit.content}
+              </pre>
+            )}
+            <div className="mt-2 flex gap-2 flex-wrap">
+              {pendingSubagentEdit.kind === 'delete_file' ? (
+                <button
+                  onClick={() => resolveSubagentEdit('once')}
+                  className="rounded bg-gradient-to-br from-red-600 to-red-500 px-3 py-1 text-[12px] font-medium text-white transition-shadow hover:shadow-[0_0_10px_rgba(239,68,68,0.4)]"
+                >
+                  🗑 {t('chat.approveDelete')}
+                </button>
+              ) : (
+                <button
+                  onClick={() => resolveSubagentEdit('all')}
+                  className="rounded bg-gradient-to-br from-emerald-600 to-emerald-500 px-3 py-1 text-[12px] font-medium text-white transition-shadow hover:shadow-[0_0_10px_rgba(16,185,129,0.4)]"
+                >
+                  ✓ {t('chat.editAll')}
+                </button>
+              )}
+              <button
+                onClick={() => resolveSubagentEdit('cancel')}
+                className="rounded border border-aether-border bg-aether-bg px-3 py-1 text-[12px] font-medium text-aether-text-dim transition-colors hover:text-aether-text"
+              >
+                ✕ {t('chat.cancelEdit')}
+              </button>
+            </div>
+            {pendingSubagentEdit.kind === 'delete_file' && (
+              <p className="mt-1.5 text-[10px] text-aether-text-dim">{t('chat.deleteAlwaysAsks')}</p>
+            )}
+          </div>
+        )}
+        {/* Fase 2 (v0.6.0): ask_user — stepper multi-pregunta. Cada pregunta
+            se responde con una opción o texto libre SIN envío automático;
+            Atrás/Siguiente conservan lo escrito y Enviar manda todo junto */}
+        {pendingUserInput && (
+          <AskUserCard request={pendingUserInput} onAnswer={resolveUserInput} />
         )}
         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
           {autoContextEnabled && activeCtxName && (
@@ -877,6 +1047,33 @@ const openSettings = useUiStore((s) => s.openSettings)
                     {cmd.category}
                   </span>
                 )}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Fase 3 (v0.6.0): popup de skills tras @skills: — skills indexadas
+            de los paquetes instalados, filtrables por nombre/descripción */}
+        {skillQuery !== null && (
+          <div className="absolute bottom-full left-2 z-30 mb-1 max-h-64 w-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-aether-border bg-aether-surface/90 shadow-2xl backdrop-blur-xl">
+            {filteredSkillOptions.length === 0 && (
+              <p className="px-3 py-2 text-[12px] text-aether-text-dim">{t('chat.noSkills')}</p>
+            )}
+            {filteredSkillOptions.map((entry, i) => (
+              <button
+                key={`${entry.packageId}-${entry.path}`}
+                onClick={() => selectSkill(entry)}
+                onMouseEnter={() => setSkillIndex(i)}
+                className={`flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[12px] ${
+                  i === skillIndex
+                    ? 'bg-aether-accent/20 text-white'
+                    : 'text-aether-text hover:bg-white/5'
+                }`}
+              >
+                <span className="truncate">🧩 @{entry.name}</span>
+                <span className="max-w-[55%] shrink-0 truncate text-[10px] text-aether-text-dim">
+                  {entry.description || entry.packageId}
+                </span>
               </button>
             ))}
           </div>
@@ -971,4 +1168,117 @@ const openSettings = useUiStore((s) => s.openSettings)
 
 function detectedSubagentLabel(text: string): boolean {
   return detectSubagent(text) !== null
+}
+
+/**
+ * Fase 2 (v0.6.0): tarjeta STEPPER de ask_user. Una pregunta o varias:
+ * - Seleccionar una alternativa (o escribir en el campo libre) NO envía
+ *   nada por sí solo — queda guardado para esa pregunta.
+ * - Con N > 1 preguntas: indicador "n / total" y Atrás/Siguiente que
+ *   conservan lo seleccionado/escrito en cada paso.
+ * - En la última pregunta (o con una sola) aparece Enviar: manda TODAS
+ *   las respuestas juntas, alineadas al orden de las preguntas.
+ */
+function AskUserCard({
+  request,
+  onAnswer,
+}: {
+  request: PendingUserInput
+  onAnswer: (answers: string[]) => void
+}) {
+  const t = useT()
+  const total = request.questions.length
+  const multi = total > 1
+  const [answers, setAnswers] = useState<string[]>(() => new Array(total).fill(''))
+  const [step, setStep] = useState(0)
+  // Nueva petición (objeto distinto) → stepper en cero y respuestas vacías
+  useEffect(() => {
+    setAnswers(new Array(request.questions.length).fill(''))
+    setStep(0)
+  }, [request])
+
+  const safeStep = Math.min(step, total - 1)
+  const current = request.questions[safeStep]
+  const isLast = safeStep >= total - 1
+
+  const setAnswerAt = (idx: number, value: string): void => {
+    setAnswers((prev) => {
+      const next = [...prev]
+      next[idx] = value
+      return next
+    })
+  }
+  const submit = (): void => {
+    onAnswer(request.questions.map((_, i) => answers[i] ?? ''))
+  }
+
+  return (
+    <div className="mb-1.5 rounded-lg border border-sky-500/40 bg-sky-500/[0.06] p-2.5 backdrop-blur-xl">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-[11px] font-semibold text-sky-400">❓ {t('chat.askUserTitle')}</p>
+        {multi && (
+          <span className="rounded border border-sky-500/40 px-1.5 py-0.5 font-mono text-[10px] text-sky-400">
+            {safeStep + 1} / {total}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed text-aether-text">
+        {current.question}
+      </p>
+      {current.options.length > 0 && (
+        <div className="mt-2 flex flex-col gap-1">
+          {current.options.map((opt) => (
+            <button
+              key={opt}
+              onClick={() => setAnswerAt(safeStep, opt)}
+              className={`rounded border px-2.5 py-1.5 text-left text-[12px] transition-colors ${
+                answers[safeStep] === opt
+                  ? 'border-aether-accent bg-aether-accent/10 text-white'
+                  : 'border-aether-border bg-aether-bg text-aether-text hover:border-aether-accent'
+              }`}
+            >
+              {opt}
+            </button>
+          ))}
+        </div>
+      )}
+      <input
+        value={answers[safeStep] ?? ''}
+        onChange={(e) => setAnswerAt(safeStep, e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          if (multi && !isLast) setStep(safeStep + 1)
+          else submit()
+        }}
+        placeholder={t('chat.askUserFreeText')}
+        className="mt-2 w-full rounded border border-aether-border bg-aether-bg px-2 py-1 text-[12px] text-aether-text outline-none focus:border-aether-accent"
+      />
+      <div className="mt-2 flex gap-2">
+        {multi && (
+          <button
+            onClick={() => setStep(Math.max(0, safeStep - 1))}
+            disabled={safeStep === 0}
+            className="rounded border border-aether-border bg-aether-bg px-3 py-1 text-[12px] font-medium text-aether-text-dim transition-colors hover:text-aether-text disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ← {t('chat.askUserBack')}
+          </button>
+        )}
+        {multi && !isLast ? (
+          <button
+            onClick={() => setStep(Math.min(total - 1, safeStep + 1))}
+            className="rounded border border-aether-border bg-aether-bg px-3 py-1 text-[12px] font-medium text-aether-text transition-colors hover:border-aether-accent"
+          >
+            {t('chat.askUserNext')} →
+          </button>
+        ) : (
+          <button
+            onClick={submit}
+            className="rounded bg-gradient-to-br from-aether-accent-strong to-aether-accent px-3 py-1 text-[12px] font-medium text-white"
+          >
+            ✓ {t('chat.askUserSend')}
+          </button>
+        )}
+      </div>
+    </div>
+  )
 }

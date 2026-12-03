@@ -1,4 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
 import { useEffect } from 'react'
 
 import { loadSession, readDir, saveSession, setWorkspace, watchWorkspace } from '@/lib/workspace/fs'
@@ -47,9 +48,15 @@ export function useSession(): void {
     if (!isTauri()) return
     let cancelled = false
 
+    // B-16 (v0.6.0): la cuarentena de una sesión corrupta ya NO es
+    // silenciosa — Rust emite el evento y la UI muestra un banner
+    const unlistenQuarantine = listen('session-quarantined', () => {
+      useUiStore.setState({ sessionQuarantined: true })
+    })
+
     const restore = async (): Promise<void> => {
-      // M11: si session.json está corrupto, loadSession lo cuarentena y
-      // devuelve null — aquí además blindamos con catch (rechazo silencioso)
+      // M11: si session.json está corrupto, loadSession lo cuarentena,
+      // emite 'session-quarantined' y devuelve null
       const session = await loadSession().catch(() => null)
       if (!session || cancelled) return
 
@@ -198,6 +205,7 @@ export function useSession(): void {
       window.clearTimeout(timer)
       window.clearTimeout(chatTimer)
       for (const unsub of unsubs) unsub()
+      void unlistenQuarantine.then((unlisten) => unlisten()).catch(() => undefined)
     }
   }, [])
 }

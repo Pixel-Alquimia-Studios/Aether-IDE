@@ -174,6 +174,31 @@ check('workspace normal: setPermissions funciona', perms.getPermissions('C:\\tes
 // Raíz de unidad: normalizeWorkspaceKey null → nada se guarda ni auto-aprueba
 perms.setPermissions('C:\\', { write: 'allow' })
 check('raíz de unidad: sin permisos', perms.getPermissions('C:\\').write === 'ask')
+console.log('== packages (Fase 1 v0.6.0) ==')
+// Fail-closed: sin entrada, con storage viejo o con valor corrupto → 'ask'
+check('packages sin entrada ask', perms.getPermissions('C:\\test\\proj2').packages === 'ask')
+perms.setPermissions('C:\\test\\proj2', { packages: 'allow' })
+check('packages roundtrip allow', perms.getPermissions('C:\\test\\proj2').packages === 'allow')
+perms.setPermissions('C:\\test\\proj2', { packages: 'ask' })
+check('packages roundtrip ask', perms.getPermissions('C:\\test\\proj2').packages === 'ask')
+// En un workspace inseguro NO se puede conceder packages (igual que write)
+perms.setPermissions('C:\\test\\proj2', { packages: 'allow' })
+perms.revokePermissions('C:\\test\\proj2')
+check('packages revoke → ask', perms.getPermissions('C:\\test\\proj2').packages === 'ask')
+console.log('== package_write_file (evaluatePermission) ==')
+const wsPkg = 'C:\\test\\pkg-ws'
+perms.setPermissions(wsPkg, { packages: 'allow' })
+const pkgAuto = perms.evaluatePermission('package_write_file', wsPkg, { relativePath: 'src/main.ts' })
+check('package_write_file auto con allow', pkgAuto.auto && !pkgAuto.protectedPath)
+const pkgProt = perms.evaluatePermission('package_write_file', wsPkg, { relativePath: '.env' })
+check('package_write_file ruta protegida NO auto', !pkgProt.auto && pkgProt.protectedPath)
+perms.setPermissions(wsPkg, { packages: 'ask' })
+const pkgAsk = perms.evaluatePermission('package_write_file', wsPkg, { relativePath: 'src/main.ts' })
+check('package_write_file con ask NO auto', !pkgAsk.auto)
+// write del agente NO se ve afectado por packages=allow
+perms.setPermissions(wsPkg, { packages: 'allow', write: 'ask' })
+const agentWrite = perms.evaluatePermission('write_file', wsPkg, { relativePath: 'src/main.ts' })
+check('write_file del agente sigue ask', !agentWrite.auto)
 delete globalThis.localStorage
 perms.setHomeDir(null)
 if (failures > 0) { console.error('Fallos: ' + failures); process.exit(1) }

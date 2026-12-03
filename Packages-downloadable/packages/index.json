@@ -3,11 +3,74 @@
     {
       "id": "ecc:ecc-suite",
       "name": "ECC Suite",
-      "description": "Subagentes de análisis de solo lectura y skills de la comunidad ECC (incluidos 11 de 71 agentes; los que requieren escritura o Bash quedaron fuera)",
+      "description": "Subagentes de análisis y edición mediada + skills de la comunidad ECC (13 agentes, 2 con edición, 311 skills). La edición pasa SIEMPRE por aprobación del usuario",
+      "version": "1.0.1",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/ecc-suite.zip",
+      "sha256": "bd19699738e8565b34bb5fc640cd1da7968a370caa58fb210a15f2dec94b7507",
+      "sizeBytes": 1262099
+    },
+    {
+      "id": "ecc:animate-css-skill",
+      "name": "Animate CSS Skill",
+      "description": "Skill de la librería animate.css: clases de animación CSS listas para usar (bundled v4.1.1)",
       "version": "1.0.0",
-      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.0/ecc-suite.zip",
-      "sha256": "91c1250e18bb70577b45e62127ee3d2989f1cce2c6fd908059d9bda8d4c7106b",
-      "sizeBytes": 1254798
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/animate-css-skill.zip",
+      "sha256": "5d9db99d59c03453b0cea6e947072b6959d582c5681d913ed000a1cecafd3145",
+      "sizeBytes": 12294
+    },
+    {
+      "id": "ecc:animejs-skills",
+      "name": "Anime.js Skills",
+      "description": "Skill de Anime.js: guía de animación JS con API y ejemplos de referencia",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/animejs-skills.zip",
+      "sha256": "13345af7f0fef37468211e4d9e4616952069771c87979e4a4ab6ed03caadf8d3",
+      "sizeBytes": 13156
+    },
+    {
+      "id": "ecc:gsap-skills",
+      "name": "GSAP Skills",
+      "description": "8 skills de GSAP: core, ScrollTrigger, timeline, plugins, React, rendimiento y frameworks",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/gsap-skills.zip",
+      "sha256": "e14d252a2487c5f0c290d8f82fdc2dbbb03ce866d4d17f2e1b4c8e905d13c941",
+      "sizeBytes": 37685
+    },
+    {
+      "id": "ecc:impeccable",
+      "name": "Impeccable",
+      "description": "Skill de UI engineering: refinamiento visual y detalles de interfaz (evalúa, itera y pule estilos con criterio)",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/impeccable.zip",
+      "sha256": "4c4bbfe2f138c18f9159a8243f49f298555cbf3136c3bda649424d2220eff701",
+      "sizeBytes": 10066
+    },
+    {
+      "id": "ecc:ui-ux-pro-max-skill",
+      "name": "UI UX Pro Max Skill",
+      "description": "7 skills de diseño de producto: UI styling, design system, brand, banner, slides y la skill maestra ui-ux-pro-max",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/ui-ux-pro-max-skill.zip",
+      "sha256": "1cfb8e47da9ad94bcd2b03d0548061b7d36c2064795c5ac7437a865a05762d3a",
+      "sizeBytes": 26977
+    },
+    {
+      "id": "ecc:web-animation-skills",
+      "name": "Web Animation Skills",
+      "description": "9 skills de animación web: 60fps, accesibilidad, glassmorphism, GSAP web, Lottie, micro-interacciones, transiciones y SVG",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/web-animation-skills.zip",
+      "sha256": "b1acfec1ca954f6c751c7ab3608f35a1946485608580db6585bbabd1cd3e1ccb",
+      "sizeBytes": 44593
+    },
+    {
+      "id": "ecc:pdf-coding",
+      "name": "PDF Coding",
+      "description": "Skill oficial de Anthropic para procesar PDFs: leer, crear, combinar, dividir, rellenar formularios, OCR y más (solo la skill pdf)",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/pdf-coding.zip",
+      "sha256": "961bf480e33edc1ee954eb93431d800ef49fcae5f7deb2150d7103eadb2ffa56",
+      "sizeBytes": 33736
     }
   ]
 }

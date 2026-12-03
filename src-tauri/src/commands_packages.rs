@@ -284,24 +284,32 @@ fn validate_entry_name(name: &str) -> Result<PathBuf, String> {
                 "Nombre reservado de Windows en el zip: '{component}' ('{name}')"
             ));
         }
-        // Top-level cerrado: package.json en la raíz, o carpetas agents/ y skills/
-        if i == 0 && !matches!(*component, "package.json" | "agents" | "skills") {
+        // Top-level cerrado: package.json en la raíz, o carpetas agents/ y
+        // skills/. v0.6.0 (Fase 5): LICENSE y NOTICE.md en la raíz para el
+        // cumplimiento de licencias de terceros
+        if i == 0
+            && !matches!(*component, "package.json" | "agents" | "skills" | "LICENSE" | "NOTICE.md")
+        {
             return Err(format!(
-                "Carpeta/archivo raíz no permitido en el paquete: '{component}' (solo package.json, agents/ y skills/)"
+                "Carpeta/archivo raíz no permitido en el paquete: '{component}' (solo package.json, agents/, skills/, LICENSE y NOTICE.md)"
             ));
         }
         rel.push(component);
     }
     // Solo .md (el manifiesto es la única excepción); las ENTRADAS DE
-    // DIRECTORIO (terminan en '/') no llevan extensión
+    // DIRECTORIO (terminan en '/') no llevan extensión. v0.6.0: LICENSE
+    // (sin extensión) y NOTICE.md en la raíz también están permitidos
     let is_dir_entry = name.ends_with('/');
     let is_manifest = rel == Path::new("package.json");
+    let is_license =
+        rel == Path::new("LICENSE") || rel == Path::new("NOTICE.md");
     if !is_dir_entry
         && !is_manifest
+        && !is_license
         && rel.extension().map(|e| e.to_string_lossy().to_lowercase()) != Some("md".into())
     {
         return Err(format!(
-            "Archivo no permitido en el paquete: '{name}' (solo .md y package.json)"
+            "Archivo no permitido en el paquete: '{name}' (solo .md, package.json, LICENSE y NOTICE.md)"
         ));
     }
     Ok(rel)
@@ -760,6 +768,15 @@ mod tests {
             validate_entry_name("skills/code-review.md").unwrap(),
             PathBuf::from("skills").join("code-review.md")
         );
+        // v0.6.0 (Fase 5): licencias en la raíz del paquete
+        assert_eq!(
+            validate_entry_name("LICENSE").unwrap(),
+            PathBuf::from("LICENSE")
+        );
+        assert_eq!(
+            validate_entry_name("NOTICE.md").unwrap(),
+            PathBuf::from("NOTICE.md")
+        );
     }
 
     #[test]
@@ -786,6 +803,10 @@ mod tests {
         assert!(validate_entry_name("agents/planner.js").is_err());
         assert!(validate_entry_name("bin/tool.exe").is_err());
         assert!(validate_entry_name("README.md").is_err()); // raíz solo package.json
+        // LICENSE (sin extensión) permitido SOLO como archivo raíz
+        assert!(validate_entry_name("agents/LICENSE").is_err());
+        assert!(validate_entry_name("skills/LICENSE").is_err());
+        assert!(validate_entry_name("LICENSE.txt").is_err()); // solo LICENSE exacto
         // directorio vacío/raíz
         assert!(validate_entry_name("").is_err());
     }
@@ -1001,7 +1022,7 @@ mod tests {
     // regresión de contención (\7?\) o de estructura del zip rompe aquí.
 
     #[tokio::test]
-    async fn integracion_ecc_suite_real_11_agentes_311_skills() {
+    async fn integracion_ecc_suite_real_13_agentes_311_skills_licencias() {
         let zip_path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
             "../Packages-downloadable/packages/ecc-suite.zip",
         );
@@ -1020,15 +1041,17 @@ mod tests {
             .await
             .expect("instalación del zip real");
         assert_eq!(manifest.id, "ecc:ecc-suite");
-        assert_eq!(manifest.version, "1.0.0");
+        assert_eq!(manifest.version, "1.0.1");
 
-        // 2. Listado: EXACTAMENTE 11 agentes + 311 skills
+        // 2. Listado: EXACTAMENTE 13 agentes + 311 skills (el listado cubre
+        //    agents/ y skills/; el manifiesto y las licencias en raíz se
+        //    instalan también — se verifican por filesystem abajo)
         let files = list_files_in(&base, "ecc:ecc-suite").expect("listado");
         let agents: Vec<_> = files.iter().filter(|f| f.starts_with("agents/")).collect();
         let skills: Vec<_> = files.iter().filter(|f| f.starts_with("skills/")).collect();
-        assert_eq!(agents.len(), 11, "11 agentes: {:?}", agents);
+        assert_eq!(agents.len(), 13, "13 agentes: {:?}", agents);
         assert_eq!(skills.len(), 311, "311 skills (obtuvimos {})", skills.len());
-        assert_eq!(files.len(), 322);
+        assert_eq!(files.len(), 324);
 
         // 3. Lectura contenida de un agente y un skill (el bug: canonicalize
         //    de un solo lado hacía fallar TODAS las lecturas)
@@ -1045,6 +1068,12 @@ mod tests {
         // 4. Lectura FUERA del paquete sigue rechazada
         assert!(read_file_in(&base, "ecc:ecc-suite", "../package.json").is_err());
         assert!(read_file_in(&base, "ecc:ecc-suite", "package.json").is_err(), "solo .md");
+
+        // 5. Fase 5: las licencias de raíz quedan INSTALADAS en el paquete
+        let folder = base.join("ecc-suite");
+        assert!(folder.join("LICENSE").is_file(), "LICENSE instalado");
+        assert!(folder.join("NOTICE.md").is_file(), "NOTICE.md instalado");
+        assert!(folder.join("package.json").is_file(), "manifiesto instalado");
 
         cleanup(&base);
     }

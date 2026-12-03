@@ -4,7 +4,13 @@ import { create } from 'zustand'
 // FLOTANTE (settingsOpen), no una vista central que reemplaza al editor
 export type SidebarView = 'explorer' | 'search' | 'ai' | 'git' | 'extensions'
 /** Secciones internas del panel de Ajustes (vive aquí para navegación externa) */
-export type SettingsSection = 'general' | 'providers' | 'permissions' | 'packages' | 'about'
+export type SettingsSection =
+  | 'general'
+  | 'providers'
+  | 'permissions'
+  | 'packages'
+  | 'feedback'
+  | 'about'
 
 interface UiState {
   activeView: SidebarView
@@ -21,6 +27,9 @@ interface UiState {
   chatPanelVisible: boolean
   /** Diálogo de Términos y Privacidad abierto (reabrible desde Ajustes) */
   termsDialogOpen: boolean
+  /** B-16 (v0.6.0): la sesión guardada estaba corrupta y fue cuarentenada —
+   *  feedback visible en un banner en vez de un arranque silencioso */
+  sessionQuarantined: boolean
   /** Sección activa de Ajustes (el chat puede abrir Ajustes en proveedores) */
   settingsSection: SettingsSection
   /** Ajustes como PANEL FLOTANTE sobre el editor (v0.5.0) */
@@ -64,6 +73,7 @@ export const useUiStore = create<UiState>()((set) => ({
   openMenu: null,
   chatPanelVisible: true,
   termsDialogOpen: false,
+  sessionQuarantined: false,
   settingsSection: 'general',
   settingsOpen: false,
   explorerMenu: null,

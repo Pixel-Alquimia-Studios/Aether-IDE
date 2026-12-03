@@ -148,9 +148,20 @@ export function parseFindings(text: string): AgentFinding[] | null {
 /** Herramientas de análisis: subconjunto read-only de las del agente */
 // v0.4.0: design_search se une al set — catálogos UX de solo lectura (los
 // subagentes de análisis y el nuevo /ux pueden consultar guías de diseño)
+//
+// v0.6.0 (Fase 1): los subagentes/agentes de PAQUETES pueden ahora EDITAR
+// archivos — write_file y delete_file se ofrecen SIEMPRE mediados por
+// aprobación del usuario (tarjeta "Aceptar todo"/"Cancelar edición", o
+// auto-aprobación solo si el permiso `packages` del workspace es 'allow').
+// El BORRADO jamás se auto-aprueba (regla inquebrantable) y
+// execute_command sigue VEDADO para subagentes (M3 se mantiene).
 export const SUBAGENT_TOOL_NAMES = new Set([
   'read_file',
   'search_files',
   'list_directory',
   'design_search',
+  'write_file',
+  'delete_file',
+  // Fase 2 (v0.6.0): los subagentes también pueden consultar al usuario
+  'ask_user',
 ])

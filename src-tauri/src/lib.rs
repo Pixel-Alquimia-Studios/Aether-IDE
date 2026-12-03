@@ -3,6 +3,7 @@ mod chat_history;
 mod commands;
 mod commands_ai;
 mod commands_packages;
+mod feedback;
 mod pty;
 mod secrets;
 mod web;
@@ -19,6 +20,7 @@ pub fn run() {
         .manage(commands::WorkspaceState(std::sync::Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             commands::set_workspace,
+            feedback::send_feedback,
             commands::read_file,
             commands::read_file_user,
             commands::read_file_base64,
