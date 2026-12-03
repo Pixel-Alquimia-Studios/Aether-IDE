@@ -3,6 +3,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { isTauri } from '@tauri-apps/api/core'
 
 import { useT } from '@/lib/i18n'
+import { isUpdateAvailable } from '@/lib/agent/semver'
 import { usePackagesStore, type CatalogEntry } from '@/stores/packagesStore'
 
 function formatBytes(n: number): string {
@@ -137,6 +138,9 @@ function PackageCard({
 }) {
   const t = useT()
   const isInstalled = installedVersion !== undefined
+  // v0.6.0: ¿el catálogo ofrece una versión superior a la instalada?
+  const updateAvailable =
+    installedVersion !== undefined && isUpdateAvailable(entry.version, installedVersion)
   const phaseLabel =
     busyState?.phase === 'downloading'
       ? t('packages.downloading')
@@ -175,6 +179,29 @@ function PackageCard({
                 {phaseLabel}
                 {busyState.phase === 'downloading' ? ` ${busyState.pct}%` : '…'}
               </p>
+            </div>
+          ) : isInstalled && updateAvailable ? (
+            // v0.6.0: hay versión superior en el catálogo — botón primario de
+            // actualización 1-clic (packages_install hace reemplazo limpio
+            // verificando sha256/firma/minAppVersion) junto a Desinstalar
+            <div className="flex flex-col items-end gap-1.5">
+              <span className="text-[12px] text-emerald-400">
+                ✓ {t('packages.installed')} v{installedVersion}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={onUninstall}
+                  className="rounded border border-red-500/40 px-2.5 py-1 text-[11px] text-red-400 transition-colors hover:bg-red-500/10"
+                >
+                  🗑️ {t('packages.uninstall')}
+                </button>
+                <button
+                  onClick={onInstall}
+                  className="rounded bg-gradient-to-br from-aether-accent-strong to-aether-accent px-3 py-1.5 text-[12px] font-medium text-white transition-shadow hover:shadow-[0_0_12px_rgba(124,58,237,0.4)]"
+                >
+                  ⬆ {t('packages.updateTo').replace('{version}', entry.version)}
+                </button>
+              </div>
             </div>
           ) : isInstalled ? (
             <div className="flex items-center gap-2">

@@ -1183,6 +1183,54 @@ mod tests {
         assert!(err.contains("sha256"), "{err}");
     }
 
+    #[tokio::test]
+    async fn reinstalacion_reemplaza_limpio() {
+        // v0.6.0: la actualización 1-clic reusa packages_install — la
+        // reinstalación debe hacer reemplazo LIMPIO: los archivos de la
+        // versión vieja que no existan en la nueva DESAPARECEN y el
+        // manifiesto queda actualizado (tras verificar sha256/firma)
+        let base = tmp_dir("pkg-reinstall");
+        let v1 = build_zip(&[
+            (
+                "package.json",
+                br#"{"id":"ecc:demo-pack","name":"Demo Pack","description":"fixture","version":"1.0.0"}"#,
+                None,
+            ),
+            ("skills/vieja.md", b"---\nname: vieja\ndescription: \"vieja\"\n---\ncontenido viejo", None),
+        ]);
+        let manifest1 = install_from_bytes_into(&base, "ecc:demo-pack", "demo-pack", &v1)
+            .await
+            .expect("instalación v1.0.0");
+        assert_eq!(manifest1.version, "1.0.0");
+
+        let v2 = build_zip(&[
+            (
+                "package.json",
+                br#"{"id":"ecc:demo-pack","name":"Demo Pack","description":"fixture","version":"1.0.1"}"#,
+                None,
+            ),
+            ("skills/nueva.md", b"---\nname: nueva\ndescription: \"nueva\"\n---\ncontenido nuevo", None),
+        ]);
+        let manifest2 = install_from_bytes_into(&base, "ecc:demo-pack", "demo-pack", &v2)
+            .await
+            .expect("actualización a v1.0.1");
+        assert_eq!(manifest2.version, "1.0.1");
+
+        let files = list_files_in(&base, "ecc:demo-pack").expect("listado");
+        assert!(
+            files.iter().any(|f| f == "skills/nueva.md"),
+            "el skill nuevo está: {:?}",
+            files
+        );
+        assert!(
+            !files.iter().any(|f| f == "skills/vieja.md"),
+            "el skill viejo DESAPARECIÓ (reemplazo limpio): {:?}",
+            files
+        );
+
+        cleanup(&base);
+    }
+
     #[test]
     fn catalogo_store_resuelve_y_no_resuelve() {
         // UN solo test toca el store compartido (los tests de cargo corren en

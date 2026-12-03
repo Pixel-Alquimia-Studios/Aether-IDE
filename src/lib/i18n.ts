@@ -220,6 +220,7 @@ const en = {
   'packages.installing': 'Installing',
   'packages.installed': 'Installed',
   'packages.uninstall': 'Uninstall',
+  'packages.updateTo': 'Update to v{version}',
   // Panel flotante de Ajustes (v0.5.0)
   'settings.close': 'Close',
   'settings.closeConfirmBody': 'There is an unsaved key or URL — it will be lost if you close now.',
@@ -554,6 +555,7 @@ const es: Record<TranslationKey, string> = {
   'packages.installing': 'Instalando',
   'packages.installed': 'Instalado',
   'packages.uninstall': 'Desinstalar',
+  'packages.updateTo': 'Actualizar a v{version}',
   // Panel flotante de Ajustes (v0.5.0)
   'settings.close': 'Cerrar',
   'settings.closeConfirmBody': 'Hay una clave o URL sin guardar — se perderá si cierras ahora.',
@@ -882,6 +884,7 @@ const pt: Record<TranslationKey, string> = {
   'packages.installing': 'Instalando',
   'packages.installed': 'Instalado',
   'packages.uninstall': 'Desinstalar',
+  'packages.updateTo': 'Atualizar para v{version}',
   // Panel flotante de Ajustes (v0.5.0)
   'settings.close': 'Fechar',
   'settings.closeConfirmBody': 'Há uma chave ou URL não salva — será perdida se fechar agora.',
