@@ -12,6 +12,7 @@ import { fuzzyScore } from '@/lib/commands/fuzzy'
 import { useT } from '@/lib/i18n'
 import { formatDisplayPath } from '@/lib/workspace/format'
 import { useAgentStore } from '@/stores/agentStore'
+import type { PendingUserInput } from '@/stores/agentStore'
 import { useChatStore } from '@/stores/chatStore'
 import { useEditorStore } from '@/stores/editorStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -122,14 +123,9 @@ export function ChatPanel() {
   const pendingSubagentEdit = useAgentStore((s) => s.pendingSubagentEdit)
   const subagentEditBotName = useAgentStore((s) => s.subagentEditBotName)
   const resolveSubagentEdit = useAgentStore((s) => s.resolveSubagentEdit)
-  // Fase 2: pregunta ask_user de la IA (opciones clicables + texto libre)
+  // Fase 2: tarjeta(s) ask_user de la IA (stepper con opciones + texto libre)
   const pendingUserInput = useAgentStore((s) => s.pendingUserInput)
   const resolveUserInput = useAgentStore((s) => s.resolveUserInput)
-  const [freeAnswer, setFreeAnswer] = useState('')
-  // Nueva pregunta → el campo de texto libre nace vacío
-  useEffect(() => {
-    setFreeAnswer('')
-  }, [pendingUserInput])
 
   const [input, setInput] = useState('')
   const [renaming, setRenaming] = useState(false)
@@ -873,50 +869,11 @@ const openSettings = useUiStore((s) => s.openSettings)
             )}
           </div>
         )}
-        {/* Fase 2 (v0.6.0): ask_user — la IA pregunta, el usuario elige una
-            opción o escribe SUYA (el campo de texto libre está SIEMPRE) */}
+        {/* Fase 2 (v0.6.0): ask_user — stepper multi-pregunta. Cada pregunta
+            se responde con una opción o texto libre SIN envío automático;
+            Atrás/Siguiente conservan lo escrito y Enviar manda todo junto */}
         {pendingUserInput && (
-          <div className="mb-1.5 rounded-lg border border-sky-500/40 bg-sky-500/[0.06] p-2.5 backdrop-blur-xl">
-            <p className="text-[11px] font-semibold text-sky-400">
-              ❓ {t('chat.askUserTitle')}
-            </p>
-            <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed text-aether-text">
-              {pendingUserInput.question}
-            </p>
-            {pendingUserInput.options.length > 0 && (
-              <div className="mt-2 flex flex-col gap-1">
-                {pendingUserInput.options.map((opt) => (
-                  <button
-                    key={opt}
-                    onClick={() => resolveUserInput(opt)}
-                    className="rounded border border-aether-border bg-aether-bg px-2.5 py-1.5 text-left text-[12px] text-aether-text transition-colors hover:border-aether-accent hover:bg-aether-accent/10"
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="mt-2 flex gap-1.5">
-              <input
-                value={freeAnswer}
-                onChange={(e) => setFreeAnswer(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && freeAnswer.trim()) resolveUserInput(freeAnswer)
-                }}
-                placeholder={t('chat.askUserFreeText')}
-                className="min-w-0 flex-1 rounded border border-aether-border bg-aether-bg px-2 py-1 text-[12px] text-aether-text outline-none focus:border-aether-accent"
-              />
-              <button
-                onClick={() => {
-                  if (freeAnswer.trim()) resolveUserInput(freeAnswer)
-                }}
-                disabled={!freeAnswer.trim()}
-                className="rounded bg-gradient-to-br from-aether-accent-strong to-aether-accent px-3 py-1 text-[12px] font-medium text-white disabled:opacity-40"
-              >
-                {t('chat.askUserSend')}
-              </button>
-            </div>
-          </div>
+          <AskUserCard request={pendingUserInput} onAnswer={resolveUserInput} />
         )}
         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
           {autoContextEnabled && activeCtxName && (
@@ -1090,4 +1047,117 @@ const openSettings = useUiStore((s) => s.openSettings)
 
 function detectedSubagentLabel(text: string): boolean {
   return detectSubagent(text) !== null
+}
+
+/**
+ * Fase 2 (v0.6.0): tarjeta STEPPER de ask_user. Una pregunta o varias:
+ * - Seleccionar una alternativa (o escribir en el campo libre) NO envía
+ *   nada por sí solo — queda guardado para esa pregunta.
+ * - Con N > 1 preguntas: indicador "n / total" y Atrás/Siguiente que
+ *   conservan lo seleccionado/escrito en cada paso.
+ * - En la última pregunta (o con una sola) aparece Enviar: manda TODAS
+ *   las respuestas juntas, alineadas al orden de las preguntas.
+ */
+function AskUserCard({
+  request,
+  onAnswer,
+}: {
+  request: PendingUserInput
+  onAnswer: (answers: string[]) => void
+}) {
+  const t = useT()
+  const total = request.questions.length
+  const multi = total > 1
+  const [answers, setAnswers] = useState<string[]>(() => new Array(total).fill(''))
+  const [step, setStep] = useState(0)
+  // Nueva petición (objeto distinto) → stepper en cero y respuestas vacías
+  useEffect(() => {
+    setAnswers(new Array(request.questions.length).fill(''))
+    setStep(0)
+  }, [request])
+
+  const safeStep = Math.min(step, total - 1)
+  const current = request.questions[safeStep]
+  const isLast = safeStep >= total - 1
+
+  const setAnswerAt = (idx: number, value: string): void => {
+    setAnswers((prev) => {
+      const next = [...prev]
+      next[idx] = value
+      return next
+    })
+  }
+  const submit = (): void => {
+    onAnswer(request.questions.map((_, i) => answers[i] ?? ''))
+  }
+
+  return (
+    <div className="mb-1.5 rounded-lg border border-sky-500/40 bg-sky-500/[0.06] p-2.5 backdrop-blur-xl">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-[11px] font-semibold text-sky-400">❓ {t('chat.askUserTitle')}</p>
+        {multi && (
+          <span className="rounded border border-sky-500/40 px-1.5 py-0.5 font-mono text-[10px] text-sky-400">
+            {safeStep + 1} / {total}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed text-aether-text">
+        {current.question}
+      </p>
+      {current.options.length > 0 && (
+        <div className="mt-2 flex flex-col gap-1">
+          {current.options.map((opt) => (
+            <button
+              key={opt}
+              onClick={() => setAnswerAt(safeStep, opt)}
+              className={`rounded border px-2.5 py-1.5 text-left text-[12px] transition-colors ${
+                answers[safeStep] === opt
+                  ? 'border-aether-accent bg-aether-accent/10 text-white'
+                  : 'border-aether-border bg-aether-bg text-aether-text hover:border-aether-accent'
+              }`}
+            >
+              {opt}
+            </button>
+          ))}
+        </div>
+      )}
+      <input
+        value={answers[safeStep] ?? ''}
+        onChange={(e) => setAnswerAt(safeStep, e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          if (multi && !isLast) setStep(safeStep + 1)
+          else submit()
+        }}
+        placeholder={t('chat.askUserFreeText')}
+        className="mt-2 w-full rounded border border-aether-border bg-aether-bg px-2 py-1 text-[12px] text-aether-text outline-none focus:border-aether-accent"
+      />
+      <div className="mt-2 flex gap-2">
+        {multi && (
+          <button
+            onClick={() => setStep(Math.max(0, safeStep - 1))}
+            disabled={safeStep === 0}
+            className="rounded border border-aether-border bg-aether-bg px-3 py-1 text-[12px] font-medium text-aether-text-dim transition-colors hover:text-aether-text disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ← {t('chat.askUserBack')}
+          </button>
+        )}
+        {multi && !isLast ? (
+          <button
+            onClick={() => setStep(Math.min(total - 1, safeStep + 1))}
+            className="rounded border border-aether-border bg-aether-bg px-3 py-1 text-[12px] font-medium text-aether-text transition-colors hover:border-aether-accent"
+          >
+            {t('chat.askUserNext')} →
+          </button>
+        ) : (
+          <button
+            onClick={submit}
+            className="rounded bg-gradient-to-br from-aether-accent-strong to-aether-accent px-3 py-1 text-[12px] font-medium text-white"
+          >
+            ✓ {t('chat.askUserSend')}
+          </button>
+        )}
+      </div>
+    </div>
+  )
 }

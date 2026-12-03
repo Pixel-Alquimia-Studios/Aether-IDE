@@ -174,18 +174,37 @@ export const AGENT_TOOLS: ToolDef[] = [
   {
     name: 'ask_user',
     description:
-      'Pregunta al usuario para aclarar requisitos o elegir entre enfoques ANTES de actuar. Úsalo SOLO cuando la decisión cambie materialmente el resultado (no para trivialidades). Bloquea tu ejecución hasta que el usuario responda con una de las opciones o con texto libre. Parámetros: {"question": "pregunta concreta y autocontenida", "options": ["opción A", "opción B"]}',
+      'Pregunta al usuario para aclarar requisitos o elegir entre enfoques ANTES de actuar. Úsalo SOLO cuando la decisión cambie materialmente el resultado (no para trivialidades). Bloquea tu ejecución hasta que el usuario responde. Acepta UNA pregunta o VARIAS juntas (máx 5) con el formulario: {"questions": [{"question": "…", "options": ["A", "B"]}, …]} — también sigue aceptando la forma simple {"question": "…", "options": ["A", "B"]}. El usuario responde cada pregunta con una opción o texto libre; recibes todas las respuestas numeradas.',
     parameters: {
       type: 'object',
       properties: {
-        question: { type: 'string', description: 'Pregunta concreta y autocontenida' },
+        question: {
+          type: 'string',
+          description: 'Forma simple: una pregunta concreta y autocontenida',
+        },
         options: {
           type: 'array',
           items: { type: 'string' },
-          description: 'Alternativas sugeridas (2-4 recomendado; el usuario también puede escribir texto libre)',
+          description: 'Forma simple: alternativas sugeridas (2-4 recomendado; el usuario también puede escribir texto libre)',
+        },
+        questions: {
+          type: 'array',
+          description: 'Forma multi (preferida): hasta 5 preguntas con sus alternativas',
+          items: {
+            type: 'object',
+            properties: {
+              question: { type: 'string', description: 'Pregunta concreta y autocontenida' },
+              options: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'Alternativas sugeridas (opcional; texto libre siempre disponible)',
+              },
+            },
+            required: ['question'],
+          },
         },
       },
-      required: ['question'],
+      required: [],
     },
   },
   {
@@ -599,16 +618,23 @@ export async function runTool(
       }
       case 'ask_user': {
         // Fase 2 (v0.6.0): la IA consulta al usuario — bloquea el bucle hasta
-        // que responde (opción clicada o texto libre). Stop auto-responde
-        // con ASK_USER_STOPPED_ANSWER para no dejar el bucle colgado.
+        // que responde (opción clicada o texto libre). Con la forma multi
+        // `questions[]` el stepper del chat recoge TODAS las respuestas y
+        // llegan juntas, numeradas y alineadas a las preguntas. Stop
+        // auto-responde con una marca por pregunta (bucle nunca colgado).
         const parsed = parseAskUserArgs(args)
         if (!parsed.ok) return parsed.error
-        const answer = await useAgentStore.getState().requestUserInput({
-          question: parsed.request.question,
-          options: parsed.request.options,
+        const answers = await useAgentStore.getState().requestUserInput({
+          questions: parsed.request.questions,
           turnId,
         })
-        return `Respuesta del usuario: ${answer}`
+        if (parsed.request.questions.length === 1) {
+          return `Respuesta del usuario: ${answers[0] ?? ''}`
+        }
+        const lines = parsed.request.questions.map(
+          (q, i) => `${i + 1}. ${q.question}: ${answers[i] ?? '[sin respuesta]'}`,
+        )
+        return `Respuestas del usuario:\n${lines.join('\n')}`
       }
       case 'execute_command': {
         const command = args.command

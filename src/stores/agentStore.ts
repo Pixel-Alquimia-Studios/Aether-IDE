@@ -3,7 +3,11 @@ import { create } from 'zustand'
 import { chatStop, chatWithTools } from '@/lib/ai/api'
 import { buildContextBlock, getActiveEditorContext, resolveMentions } from '@/lib/ai/context'
 import { getInstalledPackages } from '@/lib/agent/packages'
-import { ASK_USER_STOPPED_ANSWER, sanitizeUserAnswer } from '@/lib/agent/askUser'
+import {
+  ASK_USER_STOPPED_ANSWER,
+  sanitizeUserAnswer,
+  type AskUserQuestion,
+} from '@/lib/agent/askUser'
 import { AGENT_TOOLS, SKILL_TOOL_NAMES, runTool } from '@/lib/agent/tools'
 import { detectProjectLanguages } from '@/lib/agent/languageDetect'
 import {
@@ -91,14 +95,13 @@ export interface PendingSubagentEdit {
 export type SubagentEditChoice = 'once' | 'all' | 'cancel'
 
 /**
- * Fase 2 (v0.6.0): pregunta interactiva de `ask_user` — la IA pide
- * aclaración y la tarjeta del chat ofrece opciones clicables + texto libre.
- * El resolver vive en el módulo: Stop auto-responde y el bucle no queda
- * colgado (mismo patrón C1 que las aprobaciones).
+ * Fase 2 (v0.6.0): pregunta(s) interactiva(s) de `ask_user` — la IA pide
+ * aclaración y el STEPPER del chat ofrece opciones clicables + texto libre
+ * por pregunta. El resolver vive en el módulo: Stop auto-responde y el
+ * bucle no queda colgado (mismo patrón C1 que las aprobaciones).
  */
 export interface PendingUserInput {
-  question: string
-  options: string[]
+  questions: AskUserQuestion[]
   turnId: string
 }
 
@@ -111,8 +114,9 @@ let approvalResolver: ((approved: boolean) => void) | null = null
 // y los flags 'all'/'cancelled' viven en el ESTADO del store (tools.ts los
 // lee con getState()). Se reinician al ARRANCAR cada ejecución de subagente.
 let subagentEditResolver: ((choice: SubagentEditChoice) => void) | null = null
-// Resolver de la pregunta ask_user pendiente (Fase 2)
-let userInputResolver: ((answer: string) => void) | null = null
+// Resolver de la tarjeta ask_user pendiente (Fase 2): resuelve con UNA
+// respuesta por pregunta, alineadas al orden del stepper
+let userInputResolver: ((answers: string[]) => void) | null = null
 
 // M9 (v0.3.1): taskId del paso LLM en vuelo — Stop puede abortarlo en Rust
 // (chat_stop) en vez de esperar a que el modelo termine el paso completo
@@ -157,9 +161,10 @@ interface AgentState {
    *  edición propuesta por el subagente ('once' | 'all' | 'cancel') */
   requestSubagentEdit: (details: PendingSubagentEdit) => Promise<SubagentEditChoice>
   resolveSubagentEdit: (choice: SubagentEditChoice) => void
-  /** Fase 2: bloquea el bucle hasta que el usuario responde a ask_user */
-  requestUserInput: (details: PendingUserInput) => Promise<string>
-  resolveUserInput: (answer: string) => void
+  /** Fase 2: bloquea el bucle hasta que el usuario responde a ask_user.
+   *  Resuelve con UNA respuesta por pregunta (sanitizadas, alineadas). */
+  requestUserInput: (details: PendingUserInput) => Promise<string[]>
+  resolveUserInput: (answers: string[]) => void
   /** Reinicia la sesión de edición (al arrancar cada ejecución de subagente) */
   resetSubagentEditSession: (botName: string | null) => void
   /** Reemplaza los pasos mostrados (al reanudar un chat desde el historial) */
@@ -239,11 +244,12 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       userInputResolver = resolve
       set({ pendingUserInput: details })
     }),
-  resolveUserInput: (answer) => {
+  resolveUserInput: (answers) => {
     const resolver = userInputResolver
     userInputResolver = null
     set({ pendingUserInput: null })
-    resolver?.(sanitizeUserAnswer(answer))
+    // Una respuesta sanitizada por pregunta, alineadas al orden del stepper
+    resolver?.(answers.map(sanitizeUserAnswer))
   },
   setSteps: (steps) => set({ steps }),
   renameCheckpointPaths: (oldPath, newPath, isDir) =>
@@ -288,13 +294,14 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       set({ pendingSubagentEdit: null, stopRequested: true, subagentEditCancelled: true })
       editResolver('cancel')
     }
-    // Fase 2: una pregunta ask_user pendiente se auto-responde para que el
-    // bucle nunca quede colgado esperando una UI que ya no existe
+    // Fase 2: una tarjeta ask_user pendiente se auto-responde (UNA marca por
+    // pregunta) para que el bucle nunca quede colgado sin UI
     const inputResolver = userInputResolver
     userInputResolver = null
     if (inputResolver) {
+      const total = get().pendingUserInput?.questions.length ?? 1
       set({ pendingUserInput: null, stopRequested: true })
-      inputResolver(ASK_USER_STOPPED_ANSWER)
+      inputResolver(new Array(total).fill(ASK_USER_STOPPED_ANSWER))
     }
   },
 
