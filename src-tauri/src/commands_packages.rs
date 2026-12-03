@@ -1022,7 +1022,7 @@ mod tests {
     // regresión de contención (\7?\) o de estructura del zip rompe aquí.
 
     #[tokio::test]
-    async fn integracion_ecc_suite_real_11_agentes_311_skills() {
+    async fn integracion_ecc_suite_real_13_agentes_311_skills_licencias() {
         let zip_path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
             "../Packages-downloadable/packages/ecc-suite.zip",
         );
@@ -1041,15 +1041,17 @@ mod tests {
             .await
             .expect("instalación del zip real");
         assert_eq!(manifest.id, "ecc:ecc-suite");
-        assert_eq!(manifest.version, "1.0.0");
+        assert_eq!(manifest.version, "1.0.1");
 
-        // 2. Listado: EXACTAMENTE 11 agentes + 311 skills
+        // 2. Listado: EXACTAMENTE 13 agentes + 311 skills (el listado cubre
+        //    agents/ y skills/; el manifiesto y las licencias en raíz se
+        //    instalan también — se verifican por filesystem abajo)
         let files = list_files_in(&base, "ecc:ecc-suite").expect("listado");
         let agents: Vec<_> = files.iter().filter(|f| f.starts_with("agents/")).collect();
         let skills: Vec<_> = files.iter().filter(|f| f.starts_with("skills/")).collect();
-        assert_eq!(agents.len(), 11, "11 agentes: {:?}", agents);
+        assert_eq!(agents.len(), 13, "13 agentes: {:?}", agents);
         assert_eq!(skills.len(), 311, "311 skills (obtuvimos {})", skills.len());
-        assert_eq!(files.len(), 322);
+        assert_eq!(files.len(), 324);
 
         // 3. Lectura contenida de un agente y un skill (el bug: canonicalize
         //    de un solo lado hacía fallar TODAS las lecturas)
@@ -1066,6 +1068,12 @@ mod tests {
         // 4. Lectura FUERA del paquete sigue rechazada
         assert!(read_file_in(&base, "ecc:ecc-suite", "../package.json").is_err());
         assert!(read_file_in(&base, "ecc:ecc-suite", "package.json").is_err(), "solo .md");
+
+        // 5. Fase 5: las licencias de raíz quedan INSTALADAS en el paquete
+        let folder = base.join("ecc-suite");
+        assert!(folder.join("LICENSE").is_file(), "LICENSE instalado");
+        assert!(folder.join("NOTICE.md").is_file(), "NOTICE.md instalado");
+        assert!(folder.join("package.json").is_file(), "manifiesto instalado");
 
         cleanup(&base);
     }
