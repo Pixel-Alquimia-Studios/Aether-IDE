@@ -22,9 +22,19 @@ const FEEDBACK_MAX_CHARS: usize = 2000;
 
 static LAST_FEEDBACK: Mutex<Option<Instant>> = Mutex::new(None);
 
-/// Resuelve el webhook: env var AETHER_FEEDBACK_WEBHOOK primero, luego
-/// appData/feedback-webhook.txt (máquina del desarrollador; nunca en repo)
+/// Resuelve el webhook, por orden:
+/// 1. Embebido en COMPILACIÓN (option_env! — el workflow de release inyecta
+///    el secret como env del paso de build: los binarios oficiales lo llevan
+///    sin exponerlo en el repo ni el frontend)
+/// 2. Variable de entorno en RUNTIME (dev/override local)
+/// 3. appData/feedback-webhook.txt (máquina local)
 fn resolve_webhook(app: &tauri::AppHandle) -> Result<String, String> {
+    if let Some(embedded) = option_env!("AETHER_FEEDBACK_WEBHOOK") {
+        let trimmed = embedded.trim();
+        if !trimmed.is_empty() {
+            return Ok(trimmed.to_string());
+        }
+    }
     if let Ok(from_env) = std::env::var("AETHER_FEEDBACK_WEBHOOK") {
         let trimmed = from_env.trim().to_string();
         if !trimmed.is_empty() {

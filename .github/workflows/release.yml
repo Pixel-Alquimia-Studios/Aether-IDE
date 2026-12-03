@@ -49,6 +49,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Fase 4 (v0.6.0): webhook de Recomendaciones → Discord — el secret
+          # se inyecta como env del paso de build y feedback.rs lo embebe en
+          # el binario con option_env! (nunca vive en el repo ni el frontend)
+          AETHER_FEEDBACK_WEBHOOK: ${{ secrets.AETHER_FEEDBACK_WEBHOOK }}
         with:
           tagName: v__VERSION__
           releaseName: 'Aether IDE v__VERSION__'
