@@ -8,6 +8,8 @@ import { collectTurnIdsFrom, rollbackTurns } from '@/lib/agent/rollback'
 import { getChatCommands } from '@/lib/agent/commands'
 import type { ChatCommand } from '@/lib/agent/commands'
 import { detectSubagent, SUBAGENTS } from '@/lib/agent/subagents'
+import { getPackageSkillIndex, type PackageSkillIndexEntry } from '@/lib/agent/packages'
+import { usePackagesStore } from '@/stores/packagesStore'
 import { fuzzyScore } from '@/lib/commands/fuzzy'
 import { useT } from '@/lib/i18n'
 import { formatDisplayPath } from '@/lib/workspace/format'
@@ -133,6 +135,9 @@ export function ChatPanel() {
   const [mentionQuery, setMentionQuery] = useState<string | null>(null)
   const [mentionIndex, setMentionIndex] = useState(0)
   const [mentions, setMentions] = useState<MentionContext[]>([])
+  // Fase 3 (v0.6.0): popup de skills tras @skills: (null = cerrado)
+  const [skillQuery, setSkillQuery] = useState<string | null>(null)
+  const [skillIndex, setSkillIndex] = useState(0)
   // Menú de comandos "/" (fase E): query tras el slash, o null si está cerrado
   const [slashQuery, setSlashQuery] = useState<string | null>(null)
   const [slashIndex, setSlashIndex] = useState(0)
@@ -204,6 +209,8 @@ const openSettings = useUiStore((s) => s.openSettings)
     const options = walk(fileTree)
     options.push({ kind: 'codebase', label: 'codebase' })
     options.push({ kind: 'current', label: 'current' })
+    // Fase 3: entrada estática que abre el popup de skills (@skills:)
+    options.push({ kind: 'skill', label: 'skills:' })
     return options
   }, [fileTree])
 
@@ -217,6 +224,25 @@ const openSettings = useUiStore((s) => s.openSettings)
       .slice(0, MAX_MENTION_RESULTS)
       .map((r) => r.opt)
   }, [mentionQuery, mentionOptions])
+
+  // Fase 3 (v0.6.0): índice de skills de los paquetes instalados para @skills:.
+  // `installed` como dependencia re-indexa al instalar/desinstalar paquetes.
+  const installedPackages = usePackagesStore((s) => s.installed)
+  const skillOptions = useMemo<PackageSkillIndexEntry[]>(() => {
+    void installedPackages
+    return getPackageSkillIndex()
+  }, [installedPackages])
+
+  const filteredSkillOptions = useMemo<PackageSkillIndexEntry[]>(() => {
+    const q = (skillQuery ?? '').toLowerCase()
+    if (q === '') return skillOptions.slice(0, MAX_MENTION_RESULTS)
+    return skillOptions
+      .map((s) => ({ s, score: fuzzyScore(q, `${s.name} ${s.description} ${s.packageId}`) }))
+      .filter((r) => r.score !== null)
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+      .slice(0, MAX_MENTION_RESULTS)
+      .map((r) => r.s)
+  }, [skillQuery, skillOptions])
 
   // Comandos "/" filtrados difusamente sobre nombre + descripción
   const filteredCommands = useMemo<ChatCommand[]>(() => {
@@ -234,11 +260,22 @@ const openSettings = useUiStore((s) => s.openSettings)
     setInput(value)
     const mentionMatch = /@([^\s@]*)$/.exec(value)
     if (mentionMatch) {
-      setMentionQuery(mentionMatch[1])
+      const q = mentionMatch[1]
+      // Fase 3: @skills:... abre el popup de skills de paquetes instalados
+      if (q.toLowerCase().startsWith('skills:')) {
+        setSkillQuery(q.slice('skills:'.length))
+        setSkillIndex(0)
+        setMentionQuery(null)
+        setSlashQuery(null)
+        return
+      }
+      setMentionQuery(q)
       setMentionIndex(0)
       setSlashQuery(null)
+      setSkillQuery(null)
       return
     }
+    setSkillQuery(null)
     // Menú de comandos: "/" al inicio del input o tras espacio/salto de línea
     // (no interfiere con rutas como src/lib)
     const slashMatch = /(^|\s)\/(\w*)$/.exec(value)
@@ -251,11 +288,45 @@ const openSettings = useUiStore((s) => s.openSettings)
   }
 
   const selectMention = (m: MentionContext): void => {
+    // Fase 3: la entrada estática "skills:" no añade pill — reescribe el
+    // token a @skills: y abre el popup de skills
+    if (m.kind === 'skill' && !m.skillPath) {
+      setInput((prev) => prev.replace(/@([^\s@]*)$/, '@skills:'))
+      setMentionQuery(null)
+      setSkillQuery('')
+      setSkillIndex(0)
+      return
+    }
     setMentions((prev) =>
-      prev.some((p) => p.kind === m.kind && p.path === m.path) ? prev : [...prev, m],
+      prev.some((p) => p.kind === m.kind && p.path === m.path && p.skillPath === m.skillPath)
+        ? prev
+        : [...prev, m],
     )
     setInput((prev) => prev.replace(/@([^\s@]*)$/, ''))
     setMentionQuery(null)
+    setSkillQuery(null)
+  }
+
+  /** Fase 3: selecciona una skill del popup @skills: — añade la pill y
+   *  limpia el token @skills:... del input */
+  const selectSkill = (entry: PackageSkillIndexEntry): void => {
+    setMentions((prev) =>
+      prev.some(
+        (p) => p.kind === 'skill' && p.packageId === entry.packageId && p.skillPath === entry.path,
+      )
+        ? prev
+        : [
+            ...prev,
+            {
+              kind: 'skill' as const,
+              label: entry.name,
+              packageId: entry.packageId,
+              skillPath: entry.path,
+            },
+          ],
+    )
+    setInput((prev) => prev.replace(/@([^\s@]*)$/, ''))
+    setSkillQuery(null)
   }
 
   const removeMention = (index: number): void => {
@@ -309,6 +380,29 @@ const openSettings = useUiStore((s) => s.openSettings)
       }
       if (e.key === 'Escape') {
         setSlashQuery(null)
+        return
+      }
+    }
+    // Fase 3: navegación del popup de skills (@skills:)
+    if (skillQuery !== null && filteredSkillOptions.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setSkillIndex((i) => Math.min(i + 1, filteredSkillOptions.length - 1))
+        return
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setSkillIndex((i) => Math.max(i - 1, 0))
+        return
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault()
+        const opt = filteredSkillOptions[skillIndex]
+        if (opt) selectSkill(opt)
+        return
+      }
+      if (e.key === 'Escape') {
+        setSkillQuery(null)
         return
       }
     }
@@ -953,6 +1047,33 @@ const openSettings = useUiStore((s) => s.openSettings)
                     {cmd.category}
                   </span>
                 )}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Fase 3 (v0.6.0): popup de skills tras @skills: — skills indexadas
+            de los paquetes instalados, filtrables por nombre/descripción */}
+        {skillQuery !== null && (
+          <div className="absolute bottom-full left-2 z-30 mb-1 max-h-64 w-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-aether-border bg-aether-surface/90 shadow-2xl backdrop-blur-xl">
+            {filteredSkillOptions.length === 0 && (
+              <p className="px-3 py-2 text-[12px] text-aether-text-dim">{t('chat.noSkills')}</p>
+            )}
+            {filteredSkillOptions.map((entry, i) => (
+              <button
+                key={`${entry.packageId}-${entry.path}`}
+                onClick={() => selectSkill(entry)}
+                onMouseEnter={() => setSkillIndex(i)}
+                className={`flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[12px] ${
+                  i === skillIndex
+                    ? 'bg-aether-accent/20 text-white'
+                    : 'text-aether-text hover:bg-white/5'
+                }`}
+              >
+                <span className="truncate">🧩 @{entry.name}</span>
+                <span className="max-w-[55%] shrink-0 truncate text-[10px] text-aether-text-dim">
+                  {entry.description || entry.packageId}
+                </span>
               </button>
             ))}
           </div>

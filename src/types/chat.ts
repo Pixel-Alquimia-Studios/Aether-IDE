@@ -4,11 +4,15 @@ export type ThinkingLevel = 'low' | 'medium' | 'high' | 'max'
 
 /** Contexto adjuntado a un mensaje vía menciones @ */
 export interface MentionContext {
-  kind: 'file' | 'codebase' | 'current'
+  kind: 'file' | 'codebase' | 'current' | 'skill'
   /** Etiqueta visible en la pill (nombre de archivo o "codebase"/"current") */
   label: string
   /** Ruta para kind === 'file' */
   path?: string
+  /** Fase 3 (v0.6.0) — solo kind === 'skill': paquete dueño de la skill */
+  packageId?: string
+  /** Fase 3 — solo kind === 'skill': ruta relativa del skill en el paquete */
+  skillPath?: string
 }
 
 export interface StoredChatMessage {
