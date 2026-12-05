@@ -8,7 +8,7 @@
 
 React + TypeScript · Rust (Tauri v2) · Monaco Editor
 
-[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.6.0-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
+[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.6.1-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
 
 </div>
 
@@ -60,7 +60,19 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 
 > Los instaladores son *self-contained* (no requieren instalación previa de nada) e incluyen toda la app empaquetada localmente.
 
-### v0.6.0 *(actual)*
+### v0.6.1 *(actual)*
+
+> 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
+
+| Archivo | Tipo | Tamaño |
+|---|---|---|
+| [aether-ide-0.6.1-x64-portable.exe](downloads/0.6.1/aether-ide-0.6.1-x64-portable.exe) | **Portable** — ejecutable suelto, sin instalación (Windows x64) | 12,56 MB |
+| [aether-ide-0.6.1-x64-setup.exe](downloads/0.6.1/aether-ide-0.6.1-x64-setup.exe) | Instalador NSIS (Windows x64) | 5,98 MB |
+| [aether-ide-0.6.1-x64.msi](downloads/0.6.1/aether-ide-0.6.1-x64.msi) | Instalador MSI (Windows x64) | 7,79 MB |
+
+> ⬆ Los usuarios de v0.3.0+ reciben esta actualización automáticamente (botón **⬆ Actualizar**).
+
+### v0.6.0
 
 > 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
 
@@ -215,6 +227,15 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 > ℹ️ El ejecutable **portable** de esta versión no está disponible — los portables existen a partir de **v0.1.2**.
 
 ## 📋 Changelog
+
+### v0.6.1 — "Recomendaciones conectadas"
+
+**Corregido**
+- **Recomendaciones → Discord**: el webhook ahora se embebe de forma determinística en los binarios oficiales (`build.rs` con `rerun-if-env-changed`) — en v0.6.0 el secret llegó vacío a la compilación y la pestaña mostraba "Feedback no configurado". El workflow además **aborta el release** si el secret falta, antes de gastar minutos de build
+- **Instalador NSIS en 3 idiomas**: el asistente de instalación ahora ofrece Español / Inglés / Português (Brasil), igual que la app
+
+**Herramientas**
+- Nuevo `scripts/build-installer.ps1`: genera instaladores locales de prueba en un comando (NSIS + Inno Setup con página de licencia Apache 2.0 + portable zip) con checksums SHA256
 
 ### v0.6.0 — "Subagentes con edición, ask_user y ecosistema firmado"
 
