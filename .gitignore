@@ -53,3 +53,6 @@ Packages-downloadable/sources/
 
 # Builds del firmador (herramienta dev)
 scripts/packages-signer/target/
+
+# Instaladores locales de prueba (pro-installers): artefactos generados
+installer-dist/
