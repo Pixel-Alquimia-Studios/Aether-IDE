@@ -39,6 +39,20 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      # v0.6.1: aborta ANTES de compilar si el secret del webhook de
+      # Recomendaciones no está configurado — sin él los binarios saldrían
+      # con la pestaña de feedback inservible (error visible en la app)
+      - name: Verify feedback webhook secret
+        env:
+          AETHER_FEEDBACK_WEBHOOK: ${{ secrets.AETHER_FEEDBACK_WEBHOOK }}
+        shell: pwsh
+        run: |
+          if (-not $env:AETHER_FEEDBACK_WEBHOOK) {
+            echo "::error::El secret AETHER_FEEDBACK_WEBHOOK está vacío — configúralo en Repository Secrets antes de releasar."
+            exit 1
+          }
+          echo "::notice::Webhook de Recomendaciones presente (valor oculto)."
+
       # Build + firma del updater + latest.json + GitHub Release (todo en uno).
       # El Release se crea como BORRADOR: se revisa en GitHub y se publica a mano.
       - name: Build and publish release
@@ -49,9 +63,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # Fase 4 (v0.6.0): webhook de Recomendaciones → Discord — el secret
-          # se inyecta como env del paso de build y feedback.rs lo embebe en
-          # el binario con option_env! (nunca vive en el repo ni el frontend)
+          # Fase 4 (v0.6.1): webhook de Recomendaciones → Discord — el secret
+          # se inyecta como env del paso de build y build.rs lo embebe en el
+          # binario (nunca vive en el repo ni el frontend)
           AETHER_FEEDBACK_WEBHOOK: ${{ secrets.AETHER_FEEDBACK_WEBHOOK }}
         with:
           tagName: v__VERSION__

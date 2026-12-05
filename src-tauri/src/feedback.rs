@@ -22,18 +22,26 @@ const FEEDBACK_MAX_CHARS: usize = 2000;
 
 static LAST_FEEDBACK: Mutex<Option<Instant>> = Mutex::new(None);
 
+/// Webhook embebido en COMPILACIÓN via build.rs (OUT_DIR + include_str!).
+/// El `cargo:rerun-if-env-changed` del build.rs garantiza que un cambio del
+/// secret fuerza recompilar — con option_env! los caches de compilación
+/// (rust-cache en CI) podían servir una compilación vieja sin el valor.
+/// NOTA: el valor viaja dentro del binario oficial por diseño (el usuario
+/// decidió que los binarios lleven el webhook); es extraíble por ingeniería
+/// inversa como cualquier constante embebida.
+const FEEDBACK_WEBHOOK_EMBEDDED: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/feedback_webhook.txt"));
+
 /// Resuelve el webhook, por orden:
-/// 1. Embebido en COMPILACIÓN (option_env! — el workflow de release inyecta
-///    el secret como env del paso de build: los binarios oficiales lo llevan
+/// 1. Embebido en COMPILACIÓN (build.rs — el workflow de release inyecta el
+///    secret como env del paso de build: los binarios oficiales lo llevan
 ///    sin exponerlo en el repo ni el frontend)
 /// 2. Variable de entorno en RUNTIME (dev/override local)
 /// 3. appData/feedback-webhook.txt (máquina local)
 fn resolve_webhook(app: &tauri::AppHandle) -> Result<String, String> {
-    if let Some(embedded) = option_env!("AETHER_FEEDBACK_WEBHOOK") {
-        let trimmed = embedded.trim();
-        if !trimmed.is_empty() {
-            return Ok(trimmed.to_string());
-        }
+    let embedded = FEEDBACK_WEBHOOK_EMBEDDED.trim();
+    if !embedded.is_empty() {
+        return Ok(embedded.to_string());
     }
     if let Ok(from_env) = std::env::var("AETHER_FEEDBACK_WEBHOOK") {
         let trimmed = from_env.trim().to_string();
