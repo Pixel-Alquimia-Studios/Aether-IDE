@@ -62,12 +62,13 @@ fn resolve_webhook(app: &tauri::AppHandle) -> Result<String, String> {
             return Ok(trimmed);
         }
     }
-    Err(
-        "Feedback no configurado: define la variable de entorno AETHER_FEEDBACK_WEBHOOK \
-         (o crea feedback-webhook.txt en el directorio de datos de la app) con la URL \
-         del webhook de Discord."
-            .to_string(),
-    )
+    Err(format!(
+        "Feedback no configurado. Opciones: (1) define la variable de entorno \
+AETHER_FEEDBACK_WEBHOOK con la URL del webhook de Discord, o (2) crea el archivo \
+'{}' que contenga esa URL. En desarrollo (tauri:dev) el webhook no va embebido: \
+usa el archivo o la variable de entorno en tu sesión.",
+        file.display()
+    ))
 }
 
 /// Sanitiza el texto: SOLO texto plano — sin caracteres de control (salvo
