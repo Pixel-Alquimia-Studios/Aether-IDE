@@ -12,6 +12,8 @@ import { SettingsView } from '@/components/settings/SettingsView'
 import { TerminalView } from '@/components/terminal/TerminalView'
 import { TerminalSidebar } from '@/components/terminal/TerminalSidebar'
 import { useTerminalStore } from '@/stores/terminalStore'
+import { useLspEvents } from '@/hooks/useLsp'
+import { useLspStore } from '@/stores/lspStore'
 import { MenuBar } from '@/components/layout/MenuBar'
 import { termsAccepted } from '@/lib/terms'
 import { TermsDialog } from '@/components/settings/TermsDialog'
@@ -55,6 +57,7 @@ export default function App() {
   const setOverlayOpen = useUpdaterStore((s) => s.setOverlayOpen)
   useKeyboardShortcuts()
   useSession()
+  useLspEvents()
 
   // Parte 3 (v0.4.0): primer hito + mostrar la ventana al primer commit de
   // React - la ventana nace oculta y aquí ya hay UI pintada (sin flash blanco)
@@ -99,6 +102,9 @@ export default function App() {
       // cualquier confirmación pendiente (C1).
       chat.cancelStream()
       useAgentStore.getState().stopAgent()
+      // LSP (Fase 3): los servidores están atados al workspace — fuera
+      void invoke('lsp_stop_all').catch(() => undefined)
+      useLspStore.getState().clearAll()
       void chat
         .persistActive()
         .then(() => {

@@ -7,7 +7,9 @@ import { getPackageSkillIndex } from '@/lib/agent/packages'
 import { findSkillExact, searchSkills } from '@/lib/agent/skillSearch'
 import { evaluatePermission } from '@/lib/agent/permissions'
 import { parseAskUserArgs } from '@/lib/agent/askUser'
+import { lspDiagnostics, lspTargetForPath } from '@/lib/lsp/lsp'
 import { useAgentStore } from '@/stores/agentStore'
+import { useEditorStore } from '@/stores/editorStore'
 import type { ToolCall, ToolDef } from '@/types/ai'
 
 const MAX_OUTPUT_CHARS = 2000
@@ -27,6 +29,8 @@ const READ_ONLY_TOOL_NAMES = new Set([
   // Fase 2 (v0.6.0): interactiva — no toca el workspace ni la red, pero
   // BLOQUEA el bucle hasta que el usuario responde (tarjeta del chat)
   'ask_user',
+  // Fase 3 (v0.7.0): diagnostics del LSP — solo lectura
+  'get_diagnostics',
 ])
 
 /** Skills lazy (Paso 8): SOLO se ofrecen al modelo si hay ≥1 paquete
@@ -169,6 +173,21 @@ export const AGENT_TOOLS: ToolDef[] = [
         path: { type: 'string', description: 'Ruta del archivo o carpeta a eliminar' },
       },
       required: ['path'],
+    },
+  },
+  {
+    name: 'get_diagnostics',
+    description:
+      'Obtiene los ERRORES y WARNINGS del servidor de lenguaje (LSP) para un archivo del workspace — úsalos para verificar que tu código compila tras editar. Requiere un servidor LSP instalado (typescript-language-server, rust-analyzer, pyright, gopls); si no lo hay devuelve un mensaje claro. Parámetros: {"path": "ruta del archivo (opcional — por defecto el archivo activo del editor)"}',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: {
+          type: 'string',
+          description: 'Ruta del archivo (opcional — por defecto el archivo activo del editor)',
+        },
+      },
+      required: [],
     },
   },
   {
@@ -615,6 +634,31 @@ export async function runTool(
         }
         await invoke('delete_file', { path, root: workspaceRoot })
         return `Archivo eliminado: ${path}`
+      }
+      case 'get_diagnostics': {
+        // Fase 3 (v0.7.0): diagnostics del LSP — el agente ve errores y
+        // warnings del servidor de lenguaje y puede corregirlos por sí solo
+        const activePath = useEditorStore.getState().tabs.find(
+          (t) => t.id === useEditorStore.getState().activeTabId,
+        )?.id
+        const requested = typeof args.path === 'string' && args.path.trim() ? resolvePath(String(args.path), workspaceRoot) : null
+        const target = requested ?? activePath
+        if (!target) {
+          return 'ERROR: falta "path" para get_diagnostics (no hay archivo activo en el editor).'
+        }
+        const targetLang = lspTargetForPath(target)
+        if (!targetLang) {
+          return `Sin servidor LSP configurado para '${target}'.`
+        }
+        const diags = await lspDiagnostics(target)
+        if (diags.length === 0) {
+          return `Sin errores ni warnings del LSP en '${target}'.`
+        }
+        const lines = diags
+          .slice(0, 50)
+          .map((d) => `${d.path}:${d.line}:${d.column} [${d.severity}] ${d.message}${d.source ? ` (${d.source})` : ''}`)
+        const more = diags.length > 50 ? `\n… y ${diags.length - 50} más` : ''
+        return `Diagnostics del LSP para '${target}' (${diags.length}):\n${lines.join('\n')}${more}`
       }
       case 'ask_user': {
         // Fase 2 (v0.6.0): la IA consulta al usuario — bloquea el bucle hasta

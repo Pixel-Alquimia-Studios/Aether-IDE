@@ -164,4 +164,6 @@ export const SUBAGENT_TOOL_NAMES = new Set([
   'delete_file',
   // Fase 2 (v0.6.0): los subagentes también pueden consultar al usuario
   'ask_user',
+  // Fase 3 (v0.7.0): diagnostics del LSP — ven los errores del compilador
+  'get_diagnostics',
 ])

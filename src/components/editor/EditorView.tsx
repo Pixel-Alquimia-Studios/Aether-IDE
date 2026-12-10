@@ -13,6 +13,7 @@ import { useGitStore } from '@/stores/gitStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import { monaco } from '@/lib/monaco/setup'
+import { ProblemsStrip } from '@/components/editor/ProblemsStrip'
 
 // Contenedor de la zona de edición: barra de tabs + Monaco.
 // El prop `path` crea un modelo por archivo (Uri → Model), preservando
@@ -119,6 +120,9 @@ export function EditorView() {
           )
         })}
       </div>
+
+      {/* LSP (Fase 3): tira de problemas del archivo activo */}
+      <ProblemsStrip path={activeTab?.kind === 'text' ? (activeTab.id ?? null) : null} />
 
       {/* Contenido: Monaco para texto, visualizador para imágenes */}
       {activeTab?.kind === 'image' ? (

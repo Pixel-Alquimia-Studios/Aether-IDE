@@ -27,6 +27,9 @@ const en = {
   // ActivityBar / Sidebar
   'side.explorer': 'Explorer',
   'side.search': 'Search',
+  'problems.title': 'Problems',
+  'problems.noServer': 'LSP: no language server for {language} — install it to get diagnostics',
+  'problems.noServerTitle': 'Phase 1 does not auto-download servers; install it on your PATH (rust-analyzer, typescript-language-server, pyright, gopls…)',
   'search.title': 'Search & replace',
   'search.inputPlaceholder': 'Search in workspace… (Enter)',
   'search.replacePlaceholder': 'Replace with… (literal)',
@@ -382,6 +385,9 @@ const es: Record<TranslationKey, string> = {
   // ActivityBar / Sidebar
   'side.explorer': 'Explorador',
   'side.search': 'Búsqueda',
+  'problems.title': 'Problemas',
+  'problems.noServer': 'LSP: sin servidor de lenguaje para {language} — instálalo para tener diagnostics',
+  'problems.noServerTitle': 'La Fase 1 no auto-descarga servidores; instálalo en tu PATH (rust-analyzer, typescript-language-server, pyright, gopls…)',
   'search.title': 'Búsqueda y reemplazo',
   'search.inputPlaceholder': 'Buscar en el workspace… (Enter)',
   'search.replacePlaceholder': 'Reemplazar con… (literal)',
@@ -735,6 +741,9 @@ const pt: Record<TranslationKey, string> = {
   // ActivityBar / Sidebar
   'side.explorer': 'Explorador',
   'side.search': 'Pesquisa',
+  'problems.title': 'Problemas',
+  'problems.noServer': 'LSP: sem servidor de linguagem para {language} — instale-o para ter diagnósticos',
+  'problems.noServerTitle': 'A Fase 1 não baixa servidores automaticamente; instale no seu PATH (rust-analyzer, typescript-language-server, pyright, gopls…)',
   'search.title': 'Buscar e substituir',
   'search.inputPlaceholder': 'Buscar no workspace… (Enter)',
   'search.replacePlaceholder': 'Substituir por… (literal)',

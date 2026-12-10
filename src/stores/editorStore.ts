@@ -11,6 +11,7 @@ import {
 } from '@/lib/workspace/fs'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import { samePath } from '@/lib/workspace/naming'
+import { lspChangeFile, lspCloseFile, lspOpenFile, lspTargetForPath } from '@/lib/lsp/lsp'
 import { getEditorInstance } from '@/lib/monaco/editorRef'
 import { useUiStore } from '@/stores/uiStore'
 import { useAgentStore } from '@/stores/agentStore'
@@ -37,6 +38,9 @@ function imageMime(path: string): string {
 // pestaña: un debounce global único cancelaba el guardado pendiente de una
 // pestaña cuando se editaba otra dentro del intervalo
 const autoSaveTimers = new Map<string, number>()
+// LSP (Fase 3): didChange con debounce propio (800 ms) + versiones por pestaña
+const lspTimers = new Map<string, number>()
+const lspVersions = new Map<string, number>()
 
 function cancelAutoSaveTimer(id: string): void {
   const timer = autoSaveTimers.get(id)
@@ -119,6 +123,9 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
         savedContent: content,
       }
       set({ tabs: [...get().tabs, tab], activeTabId: tab.id, error: null })
+      // LSP (Fase 3): textDocument/didOpen — el servidor ya arrancó o falla
+      // suave (indicador discreto)
+      void lspOpenFile(path, content)
     } catch (e) {
       set({ error: e instanceof Error ? e.message : String(e) })
     }
@@ -130,6 +137,8 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     const target = get().tabs.find((t) => samePath(t.id, id))
     if (!target) return
     cancelAutoSaveTimer(target.id)
+    // LSP (Fase 3): didClose limpia diagnostics del archivo
+    void lspCloseFile(target.id)
     set((state) => {
       const idx = state.tabs.findIndex((t) => t.id === target.id)
       const tabs = state.tabs.filter((t) => t.id !== target.id)
@@ -153,6 +162,21 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     set((state) => ({
       tabs: state.tabs.map((t) => (t.id === id ? { ...t, content, isDirty: true } : t)),
     }))
+    // LSP (Fase 3): didChange con debounce propio — diagnostics casi en vivo
+    // (independiente del Auto Save; los archivos untitled no tienen ruta)
+    if (!id.startsWith('untitled-') && lspTargetForPath(id)) {
+      lspVersions.set(id, (lspVersions.get(id) ?? 1) + 1)
+      const version = lspVersions.get(id) ?? 1
+      const pending = lspTimers.get(id)
+      if (pending !== undefined) window.clearTimeout(pending)
+      lspTimers.set(
+        id,
+        window.setTimeout(() => {
+          lspTimers.delete(id)
+          void lspChangeFile(id, content, version)
+        }, 800),
+      )
+    }
     // Auto Save: debounce de 1 s tras la última edición, por pestaña. Las
     // pestañas sin título no tienen ruta en disco: exigen Save As manual
     // (escribir su id relativo lanzaba "Directorio padre inexistente")
@@ -195,6 +219,9 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     const target = get().tabs.find((t) => samePath(t.id, oldPath))
     if (!target) return
     cancelAutoSaveTimer(target.id)
+    // LSP (Fase 3): el uri cambió — didClose del viejo + didOpen del nuevo
+    void lspCloseFile(target.id)
+    void lspOpenFile(newPath, target.content)
     const newTitle = newPath.split(/[\\/]/).pop() ?? newPath
     set((state) => ({
       tabs: state.tabs.map((tab) =>
