@@ -4,6 +4,7 @@ mod commands;
 mod commands_ai;
 mod commands_packages;
 mod feedback;
+mod lsp;
 mod pty;
 mod secrets;
 mod text_encoding;
@@ -29,6 +30,12 @@ pub fn run() {
             commands::file_exists,
             commands::search_workspace,
             commands::replace_in_file,
+            lsp::lsp_start,
+            lsp::lsp_did_open,
+            lsp::lsp_did_change,
+            lsp::lsp_did_close,
+            lsp::lsp_diagnostics,
+            lsp::lsp_stop_all,
             commands::write_file,
             commands::write_file_user,
             commands::read_dir,
