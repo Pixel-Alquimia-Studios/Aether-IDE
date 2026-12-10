@@ -27,6 +27,8 @@ pub fn run() {
             commands::read_file_base64,
             commands::read_file_range,
             commands::file_exists,
+            commands::search_workspace,
+            commands::replace_in_file,
             commands::write_file,
             commands::write_file_user,
             commands::read_dir,
