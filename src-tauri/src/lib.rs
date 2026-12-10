@@ -6,6 +6,7 @@ mod commands_packages;
 mod feedback;
 mod pty;
 mod secrets;
+mod text_encoding;
 mod web;
 
 use tauri::Manager;

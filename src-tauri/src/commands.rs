@@ -315,7 +315,11 @@ pub fn read_file(state: State<'_, WorkspaceState>, path: String) -> Result<Strin
     let root = backend_workspace(&state)?;
     let target = ensure_in_workspace(&root, Path::new(&path))?;
     read_guard(&target, &path, MAX_READ_BYTES)?;
-    fs::read_to_string(&target).map_err(|e| format!("No se pudo leer '{path}': {e}"))
+    let bytes = fs::read(&target).map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
+    // v0.7.0: detección de BOM + UTF-16 LE/BE (deuda v0.3.x) — devuelve el
+    // contenido SIN BOM; write_file preserva el encoding al guardar
+    let enc = crate::text_encoding::detect_encoding(&bytes);
+    Ok(crate::text_encoding::decode_text(&bytes, enc))
 }
 
 /// Lectura con contención: válida que la ruta esté dentro del workspace.
@@ -325,7 +329,9 @@ pub fn read_file(state: State<'_, WorkspaceState>, path: String) -> Result<Strin
 pub fn read_file_user(state: State<'_, WorkspaceState>, path: String) -> Result<String, String> {
     let root = backend_workspace(&state)?;
     let target = ensure_in_workspace(&root, Path::new(&path))?;
-    fs::read_to_string(&target).map_err(|e| format!("No se pudo leer '{path}': {e}"))
+    let bytes = fs::read(&target).map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
+    let enc = crate::text_encoding::detect_encoding(&bytes);
+    Ok(crate::text_encoding::decode_text(&bytes, enc))
 }
 
 /// Lectura binaria segura para el visualizador de imágenes: devuelve el
@@ -464,8 +470,18 @@ fn atomic_write(path: &Path, content: &str) -> Result<(), String> {
         .parent()
         .filter(|p| p.is_dir())
         .ok_or_else(|| format!("Directorio padre inexistente para '{}'", path.display()))?;
+    // v0.7.0: si el archivo existe, se PRESERVA su encoding (UTF-8/UTF-8+BOM/
+    // UTF-16 LE/BE detectado por BOM); archivos nuevos → UTF-8 sin BOM
+    let bytes = if path.exists() {
+        let original = fs::read(path)
+            .map_err(|e| format!("No se pudo leer '{}': {e}", path.display()))?;
+        let enc = crate::text_encoding::detect_encoding(&original);
+        crate::text_encoding::encode_text(content, enc)
+    } else {
+        content.as_bytes().to_vec()
+    };
     let tmp = parent.join(format!(".{file_name}.aether-tmp"));
-    fs::write(&tmp, content).map_err(|e| format!("No se pudo escribir '{}': {e}", path.display()))?;
+    fs::write(&tmp, bytes).map_err(|e| format!("No se pudo escribir '{}': {e}", path.display()))?;
     if let Err(e) = fs::rename(&tmp, path) {
         let _ = fs::remove_file(&tmp);
         return Err(format!("No se pudo escribir '{}': {e}", path.display()));
