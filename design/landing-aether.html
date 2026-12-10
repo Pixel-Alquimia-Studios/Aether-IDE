@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether IDE | El Entorno de Desarrollo del Futuro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================
+       VARIABLES & TEMA POR DEFECTO (Navy Cream)
+       ========================================= */
+    :root {
+      /* Colores base - Navy Cream (sugerencia del usuario) */
+      --bg: #0B3048;
+      --surface: #124066;
+      --surface-hover: #1A507C;
+      --border: #2E6A99;
+      --accent: #F3F0E2;
+      --accent-hover: #E8E4D2;
+      --accent-glow: rgba(243, 240, 226, 0.15);
+      --accent-second: #B9F12F;
+      --accent-second-hover: #A8E01F;
+      --text: #F3F0E2;
+      --text-secondary: #D4E4F2;
+      --text-muted: #9FB8D1;
+
+      /* UI */
+      --radius: 14px;
+      --transition: 0.3s ease;
+      --shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 30px 60px -15px rgba(0, 0, 0, 0.5);
+
+      /* Tipografía */
+      --font-sans: "Inter", sans-serif;
+      --font-mono: "JetBrains Mono", monospace;
+    }
+
+    /* =========================================
+       TEMA: CYBER DARK
+       ========================================= */
+    [data-theme="cyber"] {
+      --bg: #0A0A0F;
+      --surface: #141420;
+      --surface-hover: #1E1E2E;
+      --border: #2A2A40;
+      --accent: #3B00FF;
+      --accent-hover: #2A00C4;
+      --accent-glow: rgba(59, 0, 255, 0.2);
+      --accent-second: #00F2FF;
+      --accent-second-hover: #00C4E6;
+      --text: #FFFFFF;
+      --text-secondary: #A5A5C4;
+      --text-muted: #707090;
+    }
+
+    /* =========================================
+       TEMA: FOREST DARK
+       ========================================= */
+    [data-theme="forest"] {
+      --bg: #0B1F19;
+      --surface: #123328;
+      --surface-hover: #1A473A;
+      --border: #2E6A5A;
+      --accent: #E8F5E9;
+      --accent-hover: #D4E8D8;
+      --accent-glow: rgba(76, 175, 80, 0.15);
+      --accent-second: #4CAF50;
+      --accent-second-hover: #43A047;
+      --text: #E8F5E9;
+      --text-secondary: #A5D6A7;
+      --text-muted: #81C784;
+    }
+
+    /* =========================================
+       TEMA: SOLAR WARM
+       ========================================= */
+    [data-theme="solar"] {
+      --bg: #1A1A1A;
+      --surface: #2A2A2A;
+      --surface-hover: #3A3A3A;
+      --border: #4A4A4A;
+      --accent: #FFB300;
+      --accent-hover: #E6A000;
+      --accent-glow: rgba(255, 179, 0, 0.2);
+      --accent-second: #FF7043;
+      --accent-second-hover: #F4511E;
+      --text: #FFFFFF;
+      --text-secondary: #E0E0E0;
+      --text-muted: #B0B0B0;
+    }
+
+    /* =========================================
+       TEMA: MINIMAL LIGHT
+       ========================================= */
+    [data-theme="minimal"] {
+      --bg: #FFFFFF;
+      --surface: #F8F9FA;
+      --surface-hover: #E9ECEF;
+      --border: #DEE2E6;
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --accent-glow: rgba(37, 99, 235, 0.15);
+      --accent-second: #10B981;
+      --accent-second-hover: #059669;
+      --text: #111827;
+      --text-secondary: #6B7280;
+      --text-muted: #9CA3AF;
+      --shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 30px 60px -15px rgba(0, 0, 0, 0.1);
+    }
+
+    /* =========================================
+       RESET & BASE
+       ========================================= */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    a { text-decoration: none; color: inherit; }
+    ul { list-style: none; }
+
+    /* =========================================
+       UTILIDADES
+       ========================================= */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: 110px 0;
+      position: relative;
+    }
+
+    .section-header {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 80px;
+    }
+
+    .section-title {
+      font-size: 2.75rem;
+      font-weight: 800;
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .section-subtitle {
+      color: var(--text-secondary);
+      font-size: 1.125rem;
+      line-height: 1.7;
+    }
+
+    /* =========================================
+       NAVEGACIÓN
+       ========================================= */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 48, 72, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background 0.4s ease;
+    }
+
+    [data-theme="minimal"] nav {
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .nav-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 72px;
+    }
+
+    .logo {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      background: linear-gradient(135deg, var(--accent), var(--accent-second));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: color var(--transition);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-cta {
+      background: var(--accent);
+      color: var(--bg);
+      padding: 10px 24px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: all var(--transition);
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .nav-cta:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 6px 16px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    /* Selector de temas en el navbar */
+    .theme-switcher {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 14px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-switcher:hover {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .theme-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .mobile-menu {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+    }
+
+    /* =========================================
+       HERO
+       ========================================= */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      padding-top: 72px;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -40%;
+      left: -20%;
+      width: 90%;
+      height: 180%;
+      background:
+        radial-gradient(circle at 25% 30%, rgba(255,255,255,0.08) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(185, 241, 47, 0.08) 0%, transparent 45%);
+      z-index: -1;
+      filter: blur(50px);
+      transition: background 0.4s ease;
+    }
+
+    [data-theme="cyber"] .hero::before {
+      background:
+        radial-gradient(circle at 25% 30%, rgba(59, 0, 255, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(0, 242, 255, 0.06) 0%, transparent 45%);
+    }
+
+    [data-theme="forest"] .hero::before {
+      background:
+        radial-gradient(circle at 25% 30%, rgba(76, 175, 80, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(232, 245, 233, 0.06) 0%, transparent 45%);
+    }
+
+    [data-theme="solar"] .hero::before {
+      background:
+        radial-gradient(circle at 25% 30%, rgba(255, 179, 0, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(255, 112, 67, 0.06) 0%, transparent 45%);
+    }
+
+    [data-theme="minimal"] .hero::before {
+      background:
+        radial-gradient(circle at 25% 30%, rgba(37, 99, 235, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.04) 0%, transparent 45%);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent-second);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 30px;
+      margin-bottom: 24px;
+      backdrop-filter: blur(6px);
+    }
+
+    .hero-content h1 {
+      font-size: 4.5rem;
+      font-weight: 800;
+      line-height: 1.05;
+      margin-bottom: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-content h1 span {
+      color: var(--accent-second);
+      background: linear-gradient(90deg, var(--accent-second), var(--accent-second-hover));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-content p {
+      font-size: 1.25rem;
+      color: var(--text-secondary);
+      margin-bottom: 40px;
+      max-width: 560px;
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+      padding: 16px 32px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 1rem;
+      transition: all var(--transition);
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 6px 18px var(--accent-glow);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      padding: 16px 32px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 1rem;
+      transition: all var(--transition);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+      border-color: var(--text-secondary);
+      transform: translateY(-2px);
+    }
+
+    .code-preview {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-top: 24px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .code-preview::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 10px;
+      background: linear-gradient(90deg, #ff5f56, #ffbd2e, #27c93f);
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .hero-visual {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(20px);
+      max-width: 420px;
+      transition: transform var(--transition);
+    }
+
+    .hero-card:hover {
+      transform: translateY(-8px);
+    }
+
+    .hero-card h4 {
+      color: var(--accent-second);
+      font-size: 1rem;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    .hero-card ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .hero-card li {
+      margin-bottom: 10px;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hero-card li::before {
+      content: "▹";
+      color: var(--accent);
+      font-size: 0.8rem;
+    }
+
+    /* =========================================
+       FEATURES
+       ========================================= */
+    .features {
+      background: var(--surface);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 32px;
+    }
+
+    .feature-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px 30px;
+      transition: all var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--accent);
+      transform: scaleY(0);
+      transition: transform var(--transition);
+    }
+
+    .feature-card:hover::before {
+      transform: scaleY(1);
+    }
+
+    .feature-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-8px);
+      box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.4);
+    }
+
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .feature-card h3 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .feature-card p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    /* =========================================
+       DESCARGA
+       ========================================= */
+    .download {
+      text-align: center;
+      background: var(--surface);
+    }
+
+    .download-card {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .download-platforms {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-top: 48px;
+      flex-wrap: wrap;
+    }
+
+    .platform-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 20px 32px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      min-width: 180px;
+      justify-content: center;
+    }
+
+    .platform-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+      color: var(--accent-second);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.4);
+    }
+
+    .platform-btn .badge {
+      background: var(--accent);
+      color: var(--bg);
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* =========================================
+       ARQUITECTURA
+       ========================================= */
+    .architecture {
+      background: var(--bg);
+    }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 32px;
+    }
+
+    .arch-item {
+      text-align: center;
+    }
+
+    .arch-icon {
+      font-size: 2.5rem;
+      margin-bottom: 24px;
+      display: inline-block;
+      width: 70px;
+      height: 70px;
+      line-height: 70px;
+      border-radius: 16px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .arch-item h3 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .arch-item p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .arch-diagram {
+      max-width: 700px;
+      margin: 72px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      box-shadow: var(--shadow);
+    }
+
+    /* =========================================
+       FAQ
+       ========================================= */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .faq-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: all var(--transition);
+      box-shadow: var(--shadow);
+    }
+
+    .faq-item:hover {
+      border-color: var(--accent);
+    }
+
+    .faq-question {
+      padding: 24px 28px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background var(--transition);
+    }
+
+    .faq-question:hover {
+      background: var(--surface-hover);
+    }
+
+    .faq-answer {
+      padding: 0 28px 24px;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      border-top: 1px solid var(--border);
+      transition: max-height 0.35s ease, opacity 0.35s ease;
+    }
+
+    .faq-item.active .faq-answer {
+      max-height: 500px;
+      opacity: 1;
+    }
+
+    .faq-toggle {
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--text-secondary);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: var(--text-secondary);
+      transition: all var(--transition);
+    }
+
+    .faq-item.active .faq-toggle {
+      border-color: var(--accent-second);
+      color: var(--accent-second);
+      background: var(--accent-second);
+      border-color: var(--accent-second);
+    }
+
+    /* =========================================
+       FOOTER
+       ========================================= */
+    footer {
+      padding: 110px 0 48px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      background: var(--surface);
+    }
+
+    .footer-links {
+      margin-bottom: 40px;
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: var(--text-secondary);
+      transition: all var(--transition);
+    }
+
+    .footer-links a:hover {
+      color: var(--accent-second);
+    }
+
+    /* =========================================
+       ANIMACIONES
+       ========================================= */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================
+       RESPONSIVE
+       ========================================= */
+    @media (max-width: 900px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 48px;
+      }
+
+      .hero-content h1 {
+        font-size: 3rem;
+      }
+
+      .hero-content p {
+        margin: 0 auto 40px;
+      }
+
+      .hero-actions {
+        justify-content: center;
+      }
+
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100%;
+        background: var(--bg);
+        flex-direction: column;
+        padding: 24px;
+        gap: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      [data-theme="minimal"] .nav-links {
+        background: #fff;
+      }
+
+      .nav-links.active {
+        display: flex;
+      }
+
+      .mobile-menu {
+        display: block;
+      }
+
+      .section-title {
+        font-size: 2.25rem;
+      }
+
+      .platform-btn {
+        justify-content: center;
+      }
+
+      .hero-card {
+        max-width: 100%;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .hero-content h1 {
+        font-size: 2.5rem;
+      }
+      .nav-container {
+        gap: 8px;
+      }
+      .theme-switcher {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================= NAVEGACIÓN ========================= -->
+  <nav>
+    <div class="nav-container">
+      <div class="logo">AETHER IDE</div>
+      <div class="nav-links" id="navLinks">
+        <a href="#hero">Inicio</a>
+        <a href="#features">Características</a>
+        <a href="#download">Descarga</a>
+        <a href="#architecture">Arquitectura</a>
+        <a href="#faq">Preguntas</a>
+        <button class="nav-cta" onclick="location.href='#download'">Descargar Ahora</button>
+        <button class="theme-switcher" id="themeSwitcher" title="Cambiar tema">
+          <span class="theme-dot"></span> Tema
+        </button>
+      </div>
+      <button class="mobile-menu" onclick="toggleMenu()">☰</button>
+    </div>
+  </nav>
+
+  <!-- ========================= HERO ========================= -->
+  <section class="hero" id="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-content reveal">
+          <div class="hero-badge">● v2.0 — Estable</div>
+          <h1>El entorno de desarrollo<span>que redefine tu flujo de trabajo.</span></h1>
+          <p>Aether IDE combina un editor nativo ultrarrápido, integración de IA contextual y una arquitectura modular diseñada para desarrolladores que exigen rendimiento sin compromisos.</p>
+          <div class="hero-actions">
+            <button class="btn-primary">Descargar para Windows</button>
+            <button class="btn-secondary">Ver documentación</button>
+          </div>
+          <div class="code-preview">// Aether IDE — configuración de ejemplo
+const config = {
+  theme: "navy-cream",
+  accent: "steel-blue",
+  ai: {
+    autocomplete: true,
+    refactor: true,
+    chat: "contextual"
+  },
+  architecture: "modular-plugin",
+  performance: {
+    startup: "&lt; 300ms",
+    memory: "optimizado"
+  };</div>
+        </div>
+        <div class="hero-visual reveal">
+          <div class="hero-card">
+            <h4>Rendimiento en tiempo real</h4>
+            <ul>
+              <li>Arranque en &lt; 300 ms</li>
+              <li>Motor de IA local y en la nube</li>
+              <li>Renderizado acelerado por GPU</li>
+              <li>Sandbox WASM para plugins</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================= FEATURES ========================= -->
+  <section class="features" id="features">
+    <div class="container">
+      <div class="section-header reveal">
+        <h2 class="section-title">Potencia bajo demanda</h2>
+        <p class="section-subtitle">Todas las herramientas que necesitas, integradas en una experiencia fluida y profesional.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card reveal">
+          <div class="feature-icon">⚡</div>
+          <h3>Arranque Instantáneo</h3>
+          <p>Aether inicia en menos de 300 ms gracias a su núcleo nativo y carga diferida de extensiones.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🤖</div>
+          <h3>IA Contextual Integrada</h3>
+          <p>Autocompletado, refactorización y chat con IA que entiende tu código en tiempo real.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🧩</div>
+          <h3>Arquitectura Modular</h3>
+          <p>Sistema de plugins ligero y seguro. Añade solo lo que necesitas sin afectar el rendimiento.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🎨</div>
+          <h3>Diseño Minimalista</h3>
+          <p>Interfaz limpia, sin ruido visual. Enfócate en lo que importa: tu código.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🔐</div>
+          <h3>Seguridad por Diseño</h3>
+          <p>Sandboxing automático para extensiones y verificación de firmas en cada actualización.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🌐</div>
+          <h3>Multiplataforma</h3>
+          <p>Disponible para Windows, macOS y Linux con sincronización de configuraciones en la nube.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================= DESCARGA ========================= -->
+  <section class="download" id="download">
+    <div class="container">
+      <div class="section-header reveal">
+        <h2 class="section-title">Descarga Aether IDE</h2>
+        <p class="section-subtitle">Elige tu plataforma y comienza a programar en minutos.</p>
+      </div>
+      <div class="download-card reveal">
+        <div class="download-platforms">
+          <button class="platform-btn">
+            <span>Windows</span>
+            <span class="badge">64-bit</span>
+          </button>
+          <button class="platform-btn">
+            <span>macOS</span>
+            <span class="badge">Universal</span>
+          </button>
+          <button class="platform-btn">
+            <span>Linux</span>
+            <span class="badge">AppImage</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================= ARQUITECTURA ========================= -->
+  <section class="architecture" id="architecture">
+    <div class="container">
+      <div class="section-header reveal">
+        <h2 class="section-title">Arquitectura Técnica</h2>
+        <p class="section-subtitle">Construido sobre capas desacopladas para máxima extensibilidad y rendimiento.</p>
+      </div>
+      <div class="arch-grid">
+        <div class="arch-item reveal">
+          <div class="arch-icon">🖥️</div>
+          <h3>Núcleo Nativo</h3>
+          <p>Escrito en Rust para rendimiento y seguridad de memoria sin sacrificar velocidad.</p>
+        </div>
+        <div class="arch-item reveal">
+          <div class="arch-icon">🧩</div>
+          <h3>Sistema de Plugins</h3>
+          <p>API basada en WASM que permite extensiones seguras y multiplataforma.</p>
+        </div>
+        <div class="arch-item reveal">
+          <div class="arch-icon">🎨</div>
+          <h3>Renderizado GPU</h3>
+          <p>Aceleración por hardware para transiciones fluidas y efectos en tiempo real.</p>
+        </div>
+        <div class="arch-item reveal">
+          <div class="arch-icon">🔌</div>
+          <h3>Servidor de Lenguaje</h3>
+          <p>LSP nativo con soporte para decenas de lenguajes y depuración remota integrada.</p>
+        </div>
+      </div>
+      <div class="arch-diagram reveal">
+Usuario ──▶ Interfaz (WebView)
+       │
+       ▼
+   Capa de Presentación (React + CSS)
+       │
+       ▼
+   Núcleo de Aether (Rust, WASM, Tokio)
+       ├── LSP Client (servidores de lenguaje)
+       ├── Motor de IA (codex / local embeddings)
+       └── Gestor de Plugins (sandbox WASM)
+       │
+
+▼
+   Extensiones · Temas · Lenguajes · Depuración
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================= FAQ ========================= -->
+  <section id="faq">
+    <div class="container">
+      <div class="section-header reveal">
+        <h2 class="section-title">Preguntas Frecuentes</h2>
+        <p class="section-subtitle">Respuestas rápidas sobre Aether IDE.</p>
+      </div>
+      <div class="faq-grid">
+        <div class="faq-item reveal" onclick="toggleFaq(this)">
+          <div class="faq-question">
+            <span>¿Aether IDE es gratuito?</span>
+            <div class="faq-toggle">+</div>
+          </div>
+          <div class="faq-answer">
+            Sí. Aether IDE es de código abierto bajo licencia MIT. Puedes usarlo, modificarlo y distribuirlo libremente.
+          </div>
+        </div>
+        <div class="faq-item reveal" onclick="toggleFaq(this)">
+          <div class="faq-question">
+            <span>¿Qué lenguajes soporta?</span>
+            <div class="faq-toggle">+</div>
+          </div>
+          <div class="faq-answer">
+            JavaScript, TypeScript, Python, Rust, Go, C++, C#, Java, PHP, Ruby, Swift, Kotlin y más mediante plugins.
+          </div>
+        </div>
+        <div class="faq-item reveal" onclick="toggleFaq(this)">
+          <div class="faq-question">
+            <span>¿Necesito cuenta para usarlo?</span>
+            <div class="faq-toggle">+</div>
+          </div>
+          <div class="faq-answer">
+            No. La cuenta es opcional y solo se usa para sincronizar configuraciones y temas entre dispositivos.
+          </div>
+        </div>
+        <div class="faq-item reveal" onclick="toggleFaq(this)">
+          <div class="faq-question">
+            <span>¿Puedo crear mis propios plugins?</span>
+            <div class="faq-toggle">+</div>
+          </div>
+          <div class="faq-answer">
+            Absolutamente. Aether expone una API en TypeScript y Rust para desarrollar extensiones seguras en WASM.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================= FOOTER ========================= -->
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="#">GitHub</a>
+        <a href="#">Documentación</a>
+        <a href="#">Comunidad Discord</a>
+        <a href="#">Política de Privacidad</a>
+      </div>
+      <p>&copy; 2024 Aether IDE. Hecho con ❤️ para desarrolladores.</p>
+    </div>
+  </footer>
+
+  <script>
+    /* =========================
+       TEMA / PALETA DE COLORES
+       ========================= */
+    const themes = {
+      default: {
+        label: "Navy Cream",
+        bg: "#0B3048", surface: "#124066", accent: "#F3F0E2", second: "#B9F12F"
+      },
+      cyber: {
+        label: "Cyber Dark",
+        bg: "#0A0A0F", surface: "#141420", accent: "#3B00FF", second: "#00F2FF"
+      },
+      forest: {
+        label: "Forest Dark",
+        bg: "#0B1F19", surface: "#123328", accent: "#E8F5E9", second: "#4CAF50"
+      },
+      solar: {
+        label: "Solar Warm",
+        bg: "#1A1A1A", surface: "#2A2A2A", accent: "#FFB300", second: "#FF7043"
+      },
+      minimal: {
+        label: "Minimal Light",
+        bg: "#FFFFFF", surface: "#F8F9FA", accent: "#2563EB", second: "#10B981"
+      }
+    };
+
+    const savedTheme = localStorage.getItem("aether-theme") || "default";
+    document.body.setAttribute("data-theme", savedTheme);
+    updateThemeDot(savedTheme);
+
+    document.getElementById("themeSwitcher").addEventListener("click", function () {
+      const keys = Object.keys(themes);
+      const current = document.body.getAttribute("data-theme") || "default";
+      const currentIndex = keys.indexOf(current);
+      const next = keys[(currentIndex + 1) % keys.length];
+      document.body.setAttribute("data-theme", next);
+      localStorage.setItem("aether-theme", next);
+      updateThemeDot(next);
+    });
+
+    function updateThemeDot(themeKey) {
+      const dot = document.querySelector(".theme-dot");
+      const t = themes[themeKey];
+      if (dot && t) dot.style.background = t.accent;
+    }
+
+    /* =========================
+       Mobile menu
+       ========================= */
+    function toggleMenu() {
+      var links = document.getElementById('navLinks');
+      links.classList.toggle('active');
+    }
+
+    document.querySelectorAll('.nav-links a').forEach(function (link) {
+      link.addEventListener('click', function () {
+        var links = document.getElementById('navLinks');
+        links.classList.remove('active');
+      });
+    });
+
+    /* =========================
+       FAQ accordion
+       ========================= */
+    function toggleFaq(element) {
+      element.classList.toggle('active');
+    }
+
+    /* =========================
+       Reveal on scroll
+       ========================= */
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: "0px 0px -50px 0px"
+    };
+
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.reveal').forEach(function (el) {
+      observer.observe(el);
+    });
+  </script>
+</body>
+</html>
