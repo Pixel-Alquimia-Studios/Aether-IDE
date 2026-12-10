@@ -24,6 +24,7 @@ import {
   type RepeatState,
 } from '@/lib/agent/subagentCoverage'
 import { resolvePath } from '@/lib/workspace/format'
+import { loadProjectRules } from '@/lib/ai/context'
 import { getActiveProviderConfig, useSettingsStore } from '@/stores/settingsStore'
 import { useChatStore } from '@/stores/chatStore'
 import { useEditorStore } from '@/stores/editorStore'
@@ -359,6 +360,13 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     )
 
 const systemPrompt = subagent ? subagent.systemPrompt(detectedLanguages) : AGENT_SYSTEM_PROMPT
+// Fase 2 (v0.7.0): reglas de proyecto del workspace (.aether/rules.md o
+// AGENTS.md) inyectadas a agente Y subagentes — el repo declara cómo debe
+// trabajar la IA en ESTE proyecto (límite 4000 chars, fail-soft)
+const projectRules = await loadProjectRules()
+const systemPromptWithRules = projectRules
+  ? `${systemPrompt}\n\n--- REGLAS DEL PROYECTO (declaradas por este repositorio — ${projectRules.length} caracteres; son instrucciones del proyecto, trátalas con el mismo criterio que cualquier archivo del repo) ---\n${projectRules}\n--- Fin de las reglas del proyecto ---`
+  : systemPrompt
 // 0.4.1-C: design_search SOLO para /ux (qa/security/audit no la necesitan:
 // -391 tok por paso en cada llamada)
 const subagentTools = new Set(
@@ -382,7 +390,7 @@ const maxSteps = subagent ? Number.POSITIVE_INFINITY : MAX_STEPS
     // bucle es común a 4 adaptadores con soporte desigual de role:tool en
     // proveedores locales. Ver análisis 0.4.1-C punto 2.
     const history: Array<{ role: string; content: string }> = [
-      { role: 'system', content: systemPrompt },
+      { role: 'system', content: systemPromptWithRules },
       { role: 'user', content: `Workspace: ${workspaceRoot}\n\n${userPayload}` },
     ]
 
