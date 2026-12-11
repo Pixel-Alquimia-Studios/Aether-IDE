@@ -79,6 +79,8 @@ const en = {
   'side.newFileReserved': 'That name is reserved by Windows',
   'side.newFileExists': 'A file with that name already exists',
   'editor.saveConflict': 'Changed on disk since your last edit. Auto-save skipped to avoid overwriting — use Ctrl+S to force.',
+  'editor.previewOpen': 'Vista previa',
+  'editor.previewClose': 'Cerrar vista previa',
   'side.settingsCentral': 'Settings live in the central view',
   // GitView
   'git.staged': 'Staged changes',
@@ -440,6 +442,8 @@ const es: Record<TranslationKey, string> = {
   'side.newFileReserved': 'Ese nombre está reservado por Windows',
   'side.newFileExists': 'Ya existe un archivo con ese nombre',
   'editor.saveConflict': 'Cambió en disco desde tu última edición. El auto-guardado se omitió para no pisarlo — usa Ctrl+S para forzar.',
+  'editor.previewOpen': 'Vista previa',
+  'editor.previewClose': 'Cerrar vista previa',
   'side.settingsCentral': 'Los ajustes están en la vista central',
   // GitView
   'git.staged': 'Cambios preparados (staged)',
@@ -791,6 +795,8 @@ const pt: Record<TranslationKey, string> = {
   'side.newFileReserved': 'Esse nome é reservado pelo Windows',
   'side.newFileExists': 'Já existe um arquivo com esse nome',
   'editor.saveConflict': 'Mudou no disco desde sua última edição. O salvamento automático foi ignorado para não sobrescrever — use Ctrl+S para forçar.',
+  'editor.previewOpen': 'Visualizar',
+  'editor.previewClose': 'Fechar visualização',
   // Explorer — menú contextual (v0.5.1)
   'explorer.delete': 'Excluir',
   'explorer.deleteTitle': 'Excluir item',

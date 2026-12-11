@@ -8,7 +8,10 @@ mod lsp;
 mod pty;
 mod secrets;
 mod text_encoding;
+mod time_travel;
 mod web;
+
+
 
 use tauri::Manager;
 
@@ -47,6 +50,9 @@ pub fn run() {
             commands::save_session,
             commands::search_files,
             commands::execute_command,
+            time_travel::cmd_save_checkpoint,
+            time_travel::cmd_load_checkpoints,
+            time_travel::cmd_delete_checkpoint,
             commands::git_status,
             commands::git_diff_lines,
             commands::git_stage,
@@ -99,6 +105,16 @@ pub fn run() {
         // falla de arranque nunca deja la app sin ventana visible. show() es
         // idempotente, así que el orden respecto al frontend da igual.
         .setup(|app| {
+            // Inicializar Time Travel SQLite (v0.7.0, Fase 4)
+            let db_path = app
+                .path()
+                .app_data_dir()
+                .map(|p| p.join("time_travel.db"))
+                .unwrap_or_else(|_| std::path::PathBuf::from("time_travel.db"));
+            tauri::async_runtime::spawn(async move {
+                time_travel::init(&db_path, Some(1000)).await;
+            });
+
             if let Some(window) = app.get_webview_window("main") {
                 tauri::async_runtime::spawn(async move {
                     tokio::time::sleep(std::time::Duration::from_secs(3)).await;

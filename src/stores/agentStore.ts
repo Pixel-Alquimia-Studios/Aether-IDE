@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { chatStop, chatWithTools } from '@/lib/ai/api'
 import { buildContextBlock, getActiveEditorContext, resolveMentions } from '@/lib/ai/context'
 import { getInstalledPackages } from '@/lib/agent/packages'
+import { invoke } from '@tauri-apps/api/core'
 import {
   ASK_USER_STOPPED_ANSWER,
   sanitizeUserAnswer,
@@ -180,6 +181,8 @@ interface AgentState {
   /** Reemplaza los pasos mostrados (al reanudar un chat desde el historial) */
   setSteps: (steps: AgentStep[]) => void
   addCheckpoint: (checkpoint: AgentCheckpoint) => void
+  /** Fase 4 (v0.7.0): reemplazar todos los checkpoints (carga desde SQLite) */
+  setCheckpoints: (checkpoints: AgentCheckpoint[]) => void
   /** Renombrar (v0.5.1): actualiza las rutas de los checkpoints (Time Travel
    *  sigue apuntando a los archivos tras renombrar archivo o carpeta) */
   renameCheckpointPaths: (oldPath: string, newPath: string, isDir: boolean) => void
@@ -283,14 +286,39 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         return cp
       }),
     })),
-  addCheckpoint: (checkpoint) =>
-    set((state) => ({ checkpoints: [...state.checkpoints, checkpoint] })),
+  // Fase 4 (v0.7.0): reemplazar todos los checkpoints (carga desde SQLite)
+  setCheckpoints: (checkpoints: AgentCheckpoint[]) =>
+    set({ checkpoints }),
+  addCheckpoint: async (checkpoint) => {
+    set((state) => ({ checkpoints: [...state.checkpoints, checkpoint] }));
+    // Fase 4 (v0.7.0): persistir checkpoint en SQLite
+    try {
+      await invoke('time_travel_save_checkpoint', {
+        id: checkpoint.id,
+        turnId: checkpoint.turnId,
+        path: checkpoint.path,
+        previousContent: checkpoint.previousContent,
+      });
+    } catch {
+      // Si falla la persistencia, el checkpoint sigue en memoria
+    }
+  },
   // Time Travel: elimina checkpoints y steps de los turnos revertidos
-  applyRollback: (turnIds) =>
+  applyRollback: async (turnIds: Set<string>) => {
+    const turnIdArray = Array.from(turnIds);
     set((state) => ({
-      checkpoints: state.checkpoints.filter((cp) => !turnIds.has(cp.turnId)),
-      steps: state.steps.filter((s) => !(s.turnId && turnIds.has(s.turnId))),
-    })),
+      checkpoints: state.checkpoints.filter((cp) => !turnIdArray.includes(cp.turnId)),
+      steps: state.steps.filter((s) => !(s.turnId && turnIdArray.includes(s.turnId))),
+    }));
+    // Fase 4 (v0.7.0): eliminar checkpoints de SQLite
+    for (const turnId of turnIdArray) {
+      try {
+        await invoke('time_travel_delete_checkpoint', { turnId });
+      } catch {
+        // Ignorar errores de persistencia en borrado
+      }
+    }
+  },
   reset: () => set({ steps: [], error: null }),
   // Fase E: el bucle se detiene en el siguiente paso. Si había una
   // confirmación pendiente, se auto-deniega (el bucle nunca queda colgado)

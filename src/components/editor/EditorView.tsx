@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { editor } from 'monaco-editor'
 
 import Editor from '@monaco-editor/react'
 
 // Side-effect: workers locales + tema aether-dark + instancia local de Monaco
 import '@/lib/monaco/setup'
+import { useT } from '@/lib/i18n'
 import { InlineEditWidget } from '@/components/editor/InlineEditWidget'
 import { ImageViewer } from '@/components/editor/ImageViewer'
 import { useEditorStore } from '@/stores/editorStore'
@@ -14,6 +15,7 @@ import { useUiStore } from '@/stores/uiStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import { monaco } from '@/lib/monaco/setup'
 import { ProblemsStrip } from '@/components/editor/ProblemsStrip'
+import { HtmlPreview } from '@/components/editor/HtmlPreview'
 
 // Contenedor de la zona de edición: barra de tabs + Monaco.
 // El prop `path` crea un modelo por archivo (Uri → Model), preservando
@@ -22,6 +24,10 @@ export function EditorView() {
   const tabs = useEditorStore((s) => s.tabs)
   const activeTabId = useEditorStore((s) => s.activeTabId)
   const setActiveTab = useEditorStore((s) => s.setActiveTab)
+
+  // Fase 5 (v0.7.0): pestaña en vista previa de HTML
+  const [previewingTabId, setPreviewingTabId] = useState<string | null>(null)
+  const t = useT()
   const closeTab = useEditorStore((s) => s.closeTab)
   const updateContent = useEditorStore((s) => s.updateContent)
   const editorError = useEditorStore((s) => s.error)
@@ -106,6 +112,19 @@ export function EditorView() {
                 {tab.title}
                 {tab.isDirty && <span className="ml-1 text-aether-accent">●</span>}
               </span>
+              {/* Fase 5 (v0.7.0): botón de vista previa para HTML */}
+              {tab.kind === 'text' && tab.id.endsWith('.html') && (
+                <button
+                  title={previewingTabId === tab.id ? t('editor.previewClose') : t('editor.previewOpen')}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setPreviewingTabId(previewingTabId === tab.id ? null : tab.id)
+                  }}
+                  className="rounded px-1 text-aether-text-dim opacity-0 group-hover:opacity-100 hover:bg-white/10"
+                >
+                  👁
+                </button>
+              )}
               <button
                 title="Cerrar"
                 onClick={(e) => {
@@ -124,9 +143,11 @@ export function EditorView() {
       {/* LSP (Fase 3): tira de problemas del archivo activo */}
       <ProblemsStrip path={activeTab?.kind === 'text' ? (activeTab.id ?? null) : null} />
 
-      {/* Contenido: Monaco para texto, visualizador para imágenes */}
+      {/* Contenido: Monaco para texto, visualizador para imágenes, vista previa HTML */}
       {activeTab?.kind === 'image' ? (
         <ImageViewer tab={activeTab} />
+      ) : previewingTabId === activeTab?.id && activeTab?.id.endsWith('.html') ? (
+        <HtmlPreview path={activeTab.id} content={activeTab.content} />
       ) : (
         activeTab && (
           <Editor

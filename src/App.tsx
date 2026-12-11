@@ -27,6 +27,7 @@ import { useWorkspaceEvents } from '@/hooks/useWorkspaceEvents'
 import { useEditorStore } from '@/stores/editorStore'
 import { useAgentStore } from '@/stores/agentStore'
 import { useChatStore } from '@/stores/chatStore'
+import type { TimeTravelCheckpoint } from '@/types/agent'
 import { useGitStore } from '@/stores/gitStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useUpdaterStore } from '@/stores/updaterStore'
@@ -72,6 +73,12 @@ export default function App() {
     // Lote G: home real del usuario para el fail-closed de permisos del agente
     void invoke<string>('user_home_dir')
       .then((home) => setHomeDir(home))
+      .catch(() => undefined)
+    // Fase 4 (v0.7.0): cargar checkpoints de Time Travel desde SQLite
+    void invoke<TimeTravelCheckpoint[]>('time_travel_load_checkpoints')
+      .then((checkpoints) => {
+        useAgentStore.getState().setCheckpoints(checkpoints)
+      })
       .catch(() => undefined)
   }, [])
 
