@@ -1,6 +1,9 @@
 import { ExplorerContextMenu } from '@/components/explorer/ExplorerContextMenu'
 import { SearchView } from '@/components/search/SearchView'
-import { useMemo, useState } from 'react'
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { useEffect, useMemo, useState } from 'react'
+import type { UnlistenFn } from '@tauri-apps/api/event'
 
 import { FileTreeNode } from '@/components/explorer/FileTreeNode'
 import { ExtensionsView } from '@/components/extensions/ExtensionsView'
@@ -41,6 +44,9 @@ export function Sidebar() {
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
   const [newError, setNewError] = useState<string | null>(null)
+  // v0.7.0 (pulido): drop EXTERNO desde el explorador del SO — los archivos
+  // se copian a la carpeta activa; los existentes se omiten salvo confirmación
+  const [dropStatus, setDropStatus] = useState<string | null>(null)
 
   const activeDir = useMemo(() => {
     if (!rootPath) return null
@@ -53,6 +59,57 @@ export function Sidebar() {
     }
     return root
   }, [rootPath, activeTabId])
+
+  // v0.7.0 (pulido): drag & drop EXTERNO (desde el explorador de Windows).
+  // Tauri intercepta el drop del SO a nivel de webview (dragDropEnabled) y
+  // entrega las rutas absolutas; se copian a la carpeta activa o a la raíz.
+  useEffect(() => {
+    if (!isTauri()) return
+    let disposed = false
+    let unlisten: UnlistenFn | null = null
+    void getCurrentWebview()
+      .onDragDropEvent((event) => {
+        if (event.payload.type !== 'drop') return
+        const paths = event.payload.paths ?? []
+        const dir = activeDir ?? rootPath
+        if (paths.length === 0 || !dir) return
+        void (async () => {
+          try {
+            let [copied, skipped] = await invoke<[number, number]>('copy_into_workspace', {
+              paths,
+              toDir: dir,
+              overwrite: false,
+            })
+            if (skipped > 0) {
+              if (
+                window.confirm(t('side.dropOverwriteConfirm').replace('{n}', String(skipped)))
+              ) {
+                ;[copied, skipped] = await invoke<[number, number]>('copy_into_workspace', {
+                  paths,
+                  toDir: dir,
+                  overwrite: true,
+                })
+              }
+            }
+            setDropStatus(t('side.dropCopied').replace('{n}', String(copied)))
+            await refreshTree()
+            window.setTimeout(() => {
+              if (!disposed) setDropStatus(null)
+            }, 4000)
+          } catch (e) {
+            setDropStatus(e instanceof Error ? e.message : String(e))
+          }
+        })()
+      })
+      .then((u) => {
+        if (disposed) u()
+        else unlisten = u
+      })
+    return () => {
+      disposed = true
+      unlisten?.()
+    }
+  }, [activeDir, rootPath, refreshTree, t])
 
   const onPlus = (): void => {
     if (!rootPath) {
@@ -129,7 +186,28 @@ export function Sidebar() {
           </div>
         )}
       </div>
-      <div className="flex-1 overflow-y-auto pb-2">
+      <div
+        className="flex-1 overflow-x-hidden overflow-y-auto pb-2"
+        onDragOver={(e) => {
+          // Soltar sobre el fondo del árbol = mover a la RAÍZ (solo DnD interno)
+          if (e.dataTransfer.types.includes('application/aether-path')) e.preventDefault()
+        }}
+        onDrop={(e) => {
+          if (e.target !== e.currentTarget || !rootPath) return
+          e.preventDefault()
+          const from = e.dataTransfer.getData('application/aether-path')
+          if (from && !from.replace(/\\/g, '/').toLowerCase().startsWith(rootPath.replace(/\\/g, '/').toLowerCase() + '/')) {
+            void (async () => {
+              try {
+                await invoke('move_path_in', { from, toDir: rootPath, overwrite: false })
+                await refreshTree()
+              } catch (err) {
+                window.alert(err instanceof Error ? err.message : String(err))
+              }
+            })()
+          }
+        }}
+      >
         {activeView === 'explorer' && (
           <>
             <button
@@ -148,9 +226,12 @@ export function Sidebar() {
             {loading && <p className="px-3 py-1 text-[12px] text-aether-text-dim">{t('side.loading')}</p>}
             {error && <p className="px-3 py-1 text-[11px] text-red-400">{error}</p>}
             {creating && activeDir && (
-              <div className="px-3 py-1">
-                <p className="mb-1 truncate text-[10px] text-aether-text-dim">
-                  {t('side.newFileIn').replace('{dir}', activeDir)}
+              <div className="min-w-0 overflow-hidden px-3 py-1">
+                <p
+                  className="mb-1 truncate rounded bg-aether-bg px-1.5 py-0.5 font-mono text-[10px] text-aether-text-dim"
+                  title={activeDir}
+                >
+                  📁 en: {activeDir}
                 </p>
                 <input
                   autoFocus
@@ -161,7 +242,7 @@ export function Sidebar() {
                     if (e.key === 'Escape') setCreating(false)
                   }}
                   placeholder={t('side.newFilePlaceholder')}
-                  className="w-full rounded border border-aether-accent bg-aether-bg px-2 py-1 text-[12px] text-aether-text outline-none placeholder:text-aether-text-dim"
+                  className="min-w-0 w-full rounded border border-aether-accent bg-aether-bg px-2 py-1 text-[12px] text-aether-text outline-none placeholder:text-aether-text-dim"
                 />
                 {newError && (
                   <p className="mt-1 text-[10px] text-red-400">{newError}</p>
@@ -173,6 +254,11 @@ export function Sidebar() {
                 <FileTreeNode key={node.path} node={node} depth={0} />
               ))}
             </div>
+            {dropStatus && (
+              <p className="mx-3 mt-1 rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-400">
+                {dropStatus}
+              </p>
+            )}
             {!loading && fileTree.length === 0 && !error && (
               <p className="px-3 py-2 text-[12px] text-aether-text-dim">{t('side.openFolderHint')}</p>
             )}

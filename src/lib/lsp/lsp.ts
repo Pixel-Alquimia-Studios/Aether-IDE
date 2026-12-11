@@ -33,8 +33,8 @@ export function lspTargetForPath(path: string): LspTarget | null {
   return EXT_TO_LSP[ext] ?? null
 }
 
-function markUnavailable(language: string): void {
-  useLspStore.getState().setStatus(language, 'unavailable')
+function markUnavailable(language: string, error?: string): void {
+  useLspStore.getState().setStatus(language, 'unavailable', error)
 }
 
 /** Arranca el servidor del lenguaje (no-op si ya corre; falla suave) */
@@ -45,9 +45,9 @@ export async function lspEnsureStarted(path: string): Promise<void> {
     await invoke('lsp_start', { language: target.language })
     useLspStore.getState().setStatus(target.language, 'ready')
   } catch (e) {
-    markUnavailable(target.language)
-    // El detalle (p. ej. "no está en el PATH") queda en el indicador discreto
-    void e
+    // El MENSAJE (p. ej. "rust-analyzer requiere Cargo.toml…") llega al
+    // indicador discreto de la barra de estado / tira de problemas
+    markUnavailable(target.language, e instanceof Error ? e.message : String(e))
   }
 }
 

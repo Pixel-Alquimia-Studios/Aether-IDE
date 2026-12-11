@@ -30,6 +30,8 @@ pub fn run() {
             commands::file_exists,
             commands::search_workspace,
             commands::replace_in_file,
+            commands::move_path_in,
+            commands::copy_into_workspace,
             lsp::lsp_start,
             lsp::lsp_did_open,
             lsp::lsp_did_change,

@@ -20,18 +20,24 @@ const SEVERITY_STYLE: Record<string, { icon: string; className: string }> = {
 export function ProblemsStrip({ path }: { path: string | null }) {
   const t = useT()
   const diags = useLspStore((s) => (path ? s.diagnosticsByPath[path] : undefined))
+  const serverError = useLspStore((s) => (path ? s.serverError[lspTargetForPath(path)?.language ?? ''] : undefined))
   const status = path ? lspStatusForPath(path) : null
 
   if (!path) return null
   const target = lspTargetForPath(path)
   if (!target) return null // lenguajes sin LSP configurado: nada que mostrar
 
-  // Servidor no disponible (no instalado / murió): indicador discreto
+  // Servidor no disponible (no instalado / sin Cargo.toml / murió):
+  // indicador discreto con el MOTIVO exacto
   if (status === 'unavailable' || status === 'dead') {
     return (
       <div className="flex items-center gap-2 border-b border-aether-border bg-aether-surface px-3 py-1 text-[11px] text-aether-text-dim">
-        <span title={t('problems.noServerTitle')}>
-          ⚙️ {t('problems.noServer').replace('{language}', target.language)}
+        <span
+          title={serverError || t('problems.noServerTitle')}
+          className="truncate"
+        >
+          ⚙️{' '}
+          {serverError || t('problems.noServer').replace('{language}', target.language)}
         </span>
       </div>
     )

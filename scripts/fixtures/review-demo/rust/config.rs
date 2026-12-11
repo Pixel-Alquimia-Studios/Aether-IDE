@@ -2,7 +2,7 @@ use std::fs;
 
 pub struct DatabaseConfig {
     pub host: String,
-    pub port: u16,
+    pub port: u16
 }
 
 /// Lee la configuración de base de datos del archivo por defecto.

@@ -25,15 +25,18 @@ interface LspState {
   diagnosticsByPath: Record<string, LspDiagnostic[]>
   /** Lenguaje → estado del servidor (para el indicador discreto) */
   serverStatus: Record<string, LspServerStatus>
+  /** Lenguaje → último error del arranque (p. ej. falta Cargo.toml) */
+  serverError: Record<string, string>
   setDiagnostics: (path: string, diags: LspDiagnostic[]) => void
   clearPath: (path: string) => void
   clearAll: () => void
-  setStatus: (language: string, status: LspServerStatus) => void
+  setStatus: (language: string, status: LspServerStatus, error?: string) => void
 }
 
 export const useLspStore = create<LspState>()((set) => ({
   diagnosticsByPath: {},
   serverStatus: {},
+  serverError: {},
 
   setDiagnostics: (path, diags) =>
     set((state) => ({
@@ -45,9 +48,10 @@ export const useLspStore = create<LspState>()((set) => ({
       delete next[path]
       return { diagnosticsByPath: next }
     }),
-  clearAll: () => set({ diagnosticsByPath: {}, serverStatus: {} }),
-  setStatus: (language, status) =>
+  clearAll: () => set({ diagnosticsByPath: {}, serverStatus: {}, serverError: {} }),
+  setStatus: (language, status, error) =>
     set((state) => ({
       serverStatus: { ...state.serverStatus, [language]: status },
+      serverError: { ...state.serverError, [language]: error ?? '' },
     })),
 }))

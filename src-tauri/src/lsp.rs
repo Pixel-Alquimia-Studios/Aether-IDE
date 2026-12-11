@@ -233,6 +233,14 @@ pub fn lsp_start(
     let (program, args) = server_command_for(&language)
         .ok_or_else(|| format!("LSP: no hay servidor configurado para '{language}'"))?;
 
+    // v0.7.0 (pulido): rust-analyzer SOLO funciona en workspaces con
+    // Cargo.toml — sin él falla en silencio y confunde. Aviso explícito.
+    if language == "rust" && !workspace.join("Cargo.toml").exists() {
+        return Err(
+            "rust-analyzer requiere un Cargo.toml en la raíz del workspace — abre la carpeta del proyecto Rust para tener diagnostics".to_string(),
+        );
+    }
+
     let mut guard = servers().lock().map_err(|_| "LSP lock envenenado")?;
     let map = guard.get_or_insert_with(HashMap::new);
     if let Some(existing) = map.get(&language) {

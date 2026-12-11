@@ -13,6 +13,7 @@ import { useT } from '@/lib/i18n'
 import { useAgentStore } from '@/stores/agentStore'
 import { useUiStore } from '@/stores/uiStore'
 import { invoke } from '@tauri-apps/api/core'
+import { fileExists } from '@/lib/workspace/fs'
 import { samePath, validateNewName } from '@/lib/workspace/naming'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import type { FileNode } from '@/types/workspace'
@@ -92,12 +93,41 @@ function FolderIcon({ name, expanded }: { name: string; expanded: boolean }) {
 }
 
 export function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
+  const t = useT()
   const expandedDirs = useWorkspaceStore((s) => s.expandedDirs)
+  const refreshTree = useWorkspaceStore((s) => s.refreshTree)
+  const renameTabPath = useEditorStore((s) => s.renameTabPath)
+  const renameCheckpointPaths = useAgentStore((s) => s.renameCheckpointPaths)
   const toggleDir = useWorkspaceStore((s) => s.toggleDir)
   const openFile = useEditorStore((s) => s.openFile)
   const activeTabId = useEditorStore((s) => s.activeTabId)
   const gitStatus = useGitStore((s) => s.status)
   const rootPath = useWorkspaceStore((s) => s.rootPath)
+
+  /** v0.7.0 (Fase de pulido): mover con drag & drop INTERNO — suelta un
+   *  archivo/carpeta sobre una carpeta del árbol. El backend (move_path_in)
+   *  valida contención, protegidas y auto-nesting; si el destino existe,
+   *  pide confirmación antes de sobrescribir. */
+  const handleDropMove = async (from: string, toDir: string): Promise<void> => {
+    if (!rootPath || samePath(from, toDir)) return
+    const name = from.split(/[\\/]/).pop() ?? ''
+    const destPath = `${toDir}/${name}`
+    try {
+      if (await fileExists(destPath)) {
+        if (!window.confirm(t('explorer.overwriteConfirm').replace('{name}', name))) return
+        await invoke('move_path_in', { from, toDir, overwrite: true })
+      } else {
+        await invoke('move_path_in', { from, toDir, overwrite: false })
+      }
+      // Pestañas y Time Travel siguen al archivo (como el renombrado)
+      renameTabPath(from, destPath)
+      renameCheckpointPaths(from, destPath, node.kind === 'directory')
+      await refreshTree()
+    } catch (e) {
+      // Errores del backend (protegidas, self-nesting, no existe)
+      window.alert(e instanceof Error ? e.message : String(e))
+    }
+  }
 
   const isDir = node.kind === 'directory'
   const isExpanded = expandedDirs.has(node.path)
@@ -143,6 +173,24 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
         onClick={handleClick}
         onContextMenu={handleContextMenu}
         onKeyDown={handleKeyDown}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData('application/aether-path', node.path)
+          e.dataTransfer.effectAllowed = 'move'
+        }}
+        onDragOver={(e) => {
+          if (isDir) {
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'move'
+          }
+        }}
+        onDrop={(e) => {
+          if (!isDir) return
+          e.preventDefault()
+          e.stopPropagation()
+          const from = e.dataTransfer.getData('application/aether-path')
+          if (from && from !== node.path) void handleDropMove(from, node.path)
+        }}
         style={{ paddingLeft: `${depth * 14 + 6}px` }}
         title={node.path}
         className={`group flex h-[24px] w-full items-center gap-1 pr-2 text-left text-[13px] transition-colors ${
@@ -250,7 +298,10 @@ function RenameInput({ node, depth, rootPath }: { node: FileNode; depth: number;
   }
 
   return (
-    <div style={{ paddingLeft: `${depth * 14 + 6}px` }} className="py-0.5 pr-2">
+    <div
+      style={{ paddingLeft: `${depth * 14 + 6}px` }}
+      className="min-w-0 overflow-hidden py-0.5 pr-2"
+    >
       <input
         ref={inputRef}
         value={value}

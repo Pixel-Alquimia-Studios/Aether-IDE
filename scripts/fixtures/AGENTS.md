@@ -1,0 +1,1 @@
+Termina todas tus respuestas con la palabra PINGÜINO
