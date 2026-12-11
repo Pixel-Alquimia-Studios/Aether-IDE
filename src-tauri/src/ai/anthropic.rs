@@ -340,10 +340,17 @@ impl Provider for AnthropicProvider {
             }
         }
 
+        // v0.7.0: tokens reales del paso (deuda v0.3.x)
+        let usage = Some(crate::ai::UsageInfo {
+            input_tokens: value["usage"]["input_tokens"].as_u64(),
+            output_tokens: value["usage"]["output_tokens"].as_u64(),
+            cached_tokens: value["usage"]["cache_read_input_tokens"].as_u64(),
+        });
+
         if calls.is_empty() {
-            Ok(ToolResponse::Text { text })
+            Ok(ToolResponse::Text { text, usage })
         } else {
-            Ok(ToolResponse::ToolCalls { message: text, calls })
+            Ok(ToolResponse::ToolCalls { message: text, calls, usage })
         }
     }
 }

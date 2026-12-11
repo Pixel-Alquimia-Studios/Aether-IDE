@@ -1,10 +1,12 @@
 import { formatDisplayPath } from '@/lib/workspace/format'
 import { useT } from '@/lib/i18n'
 import { useEditorStore } from '@/stores/editorStore'
+import { useAgentStore } from '@/stores/agentStore'
 import { useGitStore } from '@/stores/gitStore'
 
 export function StatusBar() {
   const activeTabId = useEditorStore((s) => s.activeTabId)
+  const sessionUsage = useAgentStore((s) => s.sessionUsage)
   const activeTab = useEditorStore((s) => s.tabs.find((t) => t.id === s.activeTabId))
   const dirty = useGitStore((s) => s.status.length)
   const t = useT()
@@ -24,6 +26,11 @@ export function StatusBar() {
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <span className="text-aether-accent/70">✦ Aether</span>
+        {activeTab && <span className="uppercase">{activeTab.language}</span>}
+        {/* Fase 4 (v0.7.0): contador de tokens de sesi�n */}
+        <span className="text-[10px] text-aether-text-dim flex items-center gap-1">
+          ? {sessionUsage.outputTokens} tok
+        </span>
         {activeTab && <span className="uppercase">{activeTab.language}</span>}
       </div>
     </div>

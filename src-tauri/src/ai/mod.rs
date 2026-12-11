@@ -166,16 +166,35 @@ pub struct ToolCall {
     pub arguments: serde_json::Value,
 }
 
+/// Uso de tokens de un paso del agente (v0.7.0, deuda v0.3.x: subagentes
+/// sin tokens reales). Opcional: el proveedor puede no reportarlo.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageInfo {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_tokens: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_tokens: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cached_tokens: Option<u64>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ToolResponse {
     /// Respuesta final de texto
-    Text { text: String },
+    Text {
+        text: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        usage: Option<UsageInfo>,
+    },
     /// El modelo solicita ejecutar herramientas
     ToolCalls {
         /// Texto del assistant (puede estar vacío)
         message: String,
         calls: Vec<ToolCall>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        usage: Option<UsageInfo>,
     },
 }
 

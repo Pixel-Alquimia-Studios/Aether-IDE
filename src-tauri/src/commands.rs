@@ -1794,8 +1794,6 @@ mod tests {
     fn dentro_del_workspace_ok() {
         let root = tmp_dir("inside");
         let sub = root.join("sub");
-        let root = tmp_dir("inside");
-        let sub = root.join("sub");
         fs::create_dir_all(&sub).unwrap();
         let file = sub.join("a.txt");
         fs::write(&file, "hola").unwrap();

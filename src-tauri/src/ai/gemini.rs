@@ -320,10 +320,17 @@ impl Provider for GeminiProvider {
             }
         }
 
+        // v0.7.0: tokens reales del paso (deuda v0.3.x)
+        let usage = Some(crate::ai::UsageInfo {
+            input_tokens: value["usageMetadata"]["promptTokenCount"].as_u64(),
+            output_tokens: value["usageMetadata"]["candidatesTokenCount"].as_u64(),
+            cached_tokens: value["usageMetadata"]["cachedContentTokenCount"].as_u64(),
+        });
+
         if calls.is_empty() {
-            Ok(ToolResponse::Text { text })
+            Ok(ToolResponse::Text { text, usage })
         } else {
-            Ok(ToolResponse::ToolCalls { message: text, calls })
+            Ok(ToolResponse::ToolCalls { message: text, calls, usage })
         }
     }
 }

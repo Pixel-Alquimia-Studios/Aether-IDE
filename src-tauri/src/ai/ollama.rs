@@ -256,10 +256,17 @@ impl Provider for OllamaProvider {
             })
             .unwrap_or_default();
 
+        // v0.7.0: tokens reales del paso (Ollama: prompt_eval_count/eval_count)
+        let usage = Some(crate::ai::UsageInfo {
+            input_tokens: value["prompt_eval_count"].as_u64(),
+            output_tokens: value["eval_count"].as_u64(),
+            cached_tokens: None,
+        });
+
         if calls.is_empty() {
-            Ok(ToolResponse::Text { text: message })
+            Ok(ToolResponse::Text { text: message, usage })
         } else {
-            Ok(ToolResponse::ToolCalls { message, calls })
+            Ok(ToolResponse::ToolCalls { message, calls, usage })
         }
     }
 }

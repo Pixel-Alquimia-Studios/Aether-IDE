@@ -149,11 +149,20 @@ interface AgentState {
    */
   webTainted: boolean
   error: string | null
+  /** Fase 4 (v0.7.0): acumulador de tokens de SESIÓN (agente + subagentes)
+   *  — se reinicia al cerrar la app; los valores vienen de los proveedores */
+  sessionUsage: { inputTokens: number; outputTokens: number; cachedTokens: number }
   /** Snapshots de archivos previos a las ediciones del agente (Time Travel) */
   checkpoints: AgentCheckpoint[]
   /** Fase E: detener el bucle del agente en el siguiente paso */
   stopRequested: boolean
 
+  /** Fase 4 (v0.7.0): acumula el uso de tokens de UN paso (agente o subagente) */
+  addSessionUsage: (usage: {
+    inputTokens?: number
+    outputTokens?: number
+    cachedTokens?: number
+  }) => void
   setMode: (mode: 'plan' | 'agent') => void
   /** Bloquea el bucle hasta que el usuario apruebe/deniegue (C1) */
   requestApproval: (details: PendingApproval) => Promise<boolean>
@@ -198,10 +207,21 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   subagentEditCancelled: false,
   webTainted: false,
   error: null,
+  sessionUsage: { inputTokens: 0, outputTokens: 0, cachedTokens: 0 },
   checkpoints: [],
   stopRequested: false,
 
   setMode: (mode) => set({ mode }),
+  // Fase 4 (v0.7.0): acumula el uso de tokens de un paso del agente /
+  // subagente para el contador de sesi�n
+  addSessionUsage: (u) =>
+    set((state) => ({
+      sessionUsage: {
+        inputTokens: state.sessionUsage.inputTokens + (u.inputTokens ?? 0),
+        outputTokens: state.sessionUsage.outputTokens + (u.outputTokens ?? 0),
+        cachedTokens: state.sessionUsage.cachedTokens + (u.cachedTokens ?? 0),
+      },
+    })),
   requestApproval: (details) =>
     new Promise((resolve) => {
       approvalResolver = resolve
@@ -224,7 +244,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     // 'once' NO toca la sesión: la tarjeta solo aparece cuando no hay 'all'
     set((state) => ({
       pendingSubagentEdit: null,
-      subagentEditAll: choice === 'all' ? true : state.subagentEditAll,
+      subagentEditAll: choice === 'all',
       subagentEditCancelled: choice === 'cancel' ? true : state.subagentEditCancelled,
     }))
     resolver?.(choice)
@@ -475,6 +495,8 @@ const maxSteps = subagent ? Number.POSITIVE_INFINITY : MAX_STEPS
           taskId: activeStepTaskId,
         })
         activeStepTaskId = null
+        // Fase 4 (v0.7.0): acumula los tokens reales del paso para el contador de sesi�n
+        if (response.usage) get().addSessionUsage(response.usage)
 
         if (response.type === 'text') {
           // Anti-ecolalia: el modelo copió la anotación interna del historial
