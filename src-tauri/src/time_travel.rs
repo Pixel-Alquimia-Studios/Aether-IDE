@@ -21,13 +21,13 @@ use sqlx::{FromRow, SqlitePool};
 use std::path::PathBuf;
 
 // Estado global del Time Travel (inicializado desde lib.rs setup)
-static TIME_TRAVEL_STATE: std::sync::OnceLock<TimeTravelState> =
+pub(crate) static TIME_TRAVEL_STATE: std::sync::OnceLock<std::sync::Arc<std::sync::Mutex<TimeTravelState>>> =
     std::sync::OnceLock::new();
 
 /// Inicializar el estado global (llamado desde lib.rs setup)
 pub async fn init(db_path: &PathBuf, retention: Option<i64>) {
     if let Ok(tt) = TimeTravelState::new(db_path, retention).await {
-        let _ = TIME_TRAVEL_STATE.set(tt);
+        let _ = TIME_TRAVEL_STATE.set(std::sync::Arc::new(std::sync::Mutex::new(tt)));
     }
 }
 
@@ -181,10 +181,22 @@ impl TimeTravelState {
         self.enforce_retention().await
     }
 
-    /// Cierra el pool de conexiones.
-    pub async fn close(self) {
+    /// Cierra el pool de conexiones (llamado desde RunEvent::Exit).
+    pub async fn close(&mut self) -> Result<(), String> {
         self.pool.close().await;
+        Ok(())
     }
+}
+
+/// Comando Tauri: cambiar el límite de retención de checkpoints
+#[tauri::command]
+pub fn cmd_set_retention(retention: i64) -> Result<(), String> {
+    let tt = TIME_TRAVEL_STATE.get().ok_or("Time Travel no inicializado")?;
+    let rt = tokio::runtime::Handle::current();
+    rt.block_on(async {
+        let mut state = tt.lock().unwrap();
+        state.set_retention(retention).await
+    })
 }
 
 /// Comando Tauri: guardar un checkpoint (llamado desde agentStore.addCheckpoint)
@@ -204,16 +216,21 @@ pub fn cmd_save_checkpoint(
         created_at: String::new(), // se rellena en la BD con datetime('now')
     };
     let rt = tokio::runtime::Handle::current();
-    rt.block_on(tt.save_checkpoint(&cp))
+    rt.block_on(async {
+        let mut state = tt.lock().unwrap();
+        state.save_checkpoint(&cp).await
+    })
 }
 
 /// Comando Tauri: cargar todos los checkpoints (llamado al arrancar la app)
 #[tauri::command]
 pub fn cmd_load_checkpoints() -> Result<Vec<TimeTravelCheckpoint>, String> {
     let tt = TIME_TRAVEL_STATE.get().ok_or("Time Travel no inicializado")?;
-    // Usar block_on porque es un comando sincrono de Tauri
     let rt = tokio::runtime::Handle::current();
-    rt.block_on(tt.load_checkpoints())
+    rt.block_on(async {
+        let state = tt.lock().unwrap();
+        state.load_checkpoints().await
+    })
 }
 
 /// Comando Tauri: eliminar checkpoints de un turno (llamado en rollback)
@@ -221,5 +238,10 @@ pub fn cmd_load_checkpoints() -> Result<Vec<TimeTravelCheckpoint>, String> {
 pub fn cmd_delete_checkpoint(turn_id: String) -> Result<(), String> {
     let tt = TIME_TRAVEL_STATE.get().ok_or("Time Travel no inicializado")?;
     let rt = tokio::runtime::Handle::current();
-    rt.block_on(tt.delete_checkpoints_for_turn(&turn_id))
+    rt.block_on(async {
+        let mut state = tt.lock().unwrap();
+        state.delete_checkpoints_for_turn(&turn_id).await
+    })
 }
+
+

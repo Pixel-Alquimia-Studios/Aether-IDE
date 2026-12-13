@@ -53,6 +53,7 @@ pub fn run() {
             time_travel::cmd_save_checkpoint,
             time_travel::cmd_load_checkpoints,
             time_travel::cmd_delete_checkpoint,
+            time_travel::cmd_set_retention,
             commands::git_status,
             commands::git_diff_lines,
             commands::git_stage,
@@ -127,9 +128,17 @@ pub fn run() {
         .expect("error mientras se ejecutaba Aether IDE")
         .run(|_app, event| {
             // M13 (v0.3.1): al cerrar la app, mata TODAS las shells de las
-            // terminales — sin procesos huérfanos
+            // terminales - sin procesos huérfanos
             if let tauri::RunEvent::Exit = event {
                 pty::kill_all_terminals();
+                // Fase 4 (v0.7.0): flush SQLite antes de salir
+                if let Some(tt) = time_travel::TIME_TRAVEL_STATE.get() {
+                    let rt = tokio::runtime::Handle::current();
+                    rt.block_on(async {
+                        let mut state = tt.lock().unwrap();
+                        state.close().await;
+                    });
+                }
             }
         });
 }
