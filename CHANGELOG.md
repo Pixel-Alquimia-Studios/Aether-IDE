@@ -4,6 +4,27 @@ Todos los cambios notables de Aether IDE se documentan aquí.
 El formato está inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado sigue [SemVer](https://semver.org/lang/es/).
 
+### v0.7.0 — "El IDE se vuelve IDE"
+
+La actualización que da el salto de editor "IA-first" a entorno de desarrollo completo, incorporando inteligencia de lenguaje (LSP), búsqueda y reemplazo global, persistencia de Time Travel, vista previa HTML aislada y mejoras clave en el Explorador.
+
+**Añadido**
+- **Búsqueda y reemplazo global (`Ctrl+Shift+F`)**: panel lateral con resultados agrupados por archivo, soporte de expresiones regulares (`.*`), distinción de mayúsculas/minúsculas (`Aa`) y palabra completa (`|ab|`). Incluye reemplazo individual o masivo con confirmación previa, respeto estricto a rutas protegidas y creación automática de un checkpoint de Time Travel por archivo antes de modificar
+- **LSP Fase 1 (diagnósticos en Monaco + contexto para el agente)**: cliente LSP ligero vía `stdio` en Rust sin auto-descarga de binarios (detecta servidores locales en `PATH`: `rust-analyzer`, `typescript-language-server`, `pyright`, `gopls`). Pinta errores y warnings en tiempo real en Monaco (`setModelMarkers`), añade la tira inferior de **Problemas** con salto a línea y expone la herramienta `get_diagnostics` para que el agente vea los errores del compilador y se autocorrija
+- **Reglas de proyecto (`AGENTS.md` / `.aether/rules.md`)**: detección automática en la raíz del workspace (con prioridad para `.aether/rules.md`) e inyección controlada en el system prompt del agente y subagentes (tope de 4000 caracteres)
+- **Time Travel persistente en SQLite**: los checkpoints de restauración por archivo ahora se guardan en SQLite y sobreviven al cierre y reinicio de Aether IDE, con retención configurable (1000 por defecto)
+- **Vista previa HTML en vivo aislada**: botón de vista previa (`👁`) para archivos `.html`/`.htm` renderizados en un iframe sandboxed (`sandbox="allow-scripts"`) sin acceso a APIs de Tauri, filesystem ni navegación externa
+- **Soporte UTF-16 LE/BE y BOM**: detección automática de BOM y lectura/escritura que preserva el encoding original del archivo al guardar (deuda saldada desde `v0.3.x`)
+- **Métricas de sesión**: contador discreto de tokens acumulados en la barra de estado inferior
+- **Documentación y arquitectura (`docs/ROADMAP.md` y `CHANGELOG.md`)**: changelog extraído del `README.md` (reducido de 623 a 232 líneas), `context.md` actualizado a la arquitectura real y mockups reorganizados en `design/`
+
+**Mejorado**
+- **Explorador de archivos**: input de creación contenido dentro del panel (`min-w-0 w-full`) mostrando explícitamente la carpeta destino, y soporte para Drag & Drop interno y externo
+- **Indicador LSP**: aviso claro en la barra de estado cuando se abre un archivo `.rs` en un workspace sin `Cargo.toml` o cuando no hay servidor instalado para el lenguaje
+
+**Verificación**
+- **124 tests en Rust** · **27 suites en Node** · paridad i18n en los **3 idiomas** (`es`, `en`, `pt-BR`) · linter en 0 warnings · build limpio
+
 ### v0.7.1 — "Tema claro y preferencias de editor"
 
 Release de **apariencia y control**: Aether estrena tema claro de marca, las preferencias reales del editor y el barrido completo de colores fijos — toda la UI funciona en ambos temas sin tocar componentes.
