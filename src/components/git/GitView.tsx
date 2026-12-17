@@ -39,7 +39,7 @@ function FileRow({
   const name = path.split(/[\\/]/).pop() ?? path
   const dir = path.split(/[\\/]/).slice(0, -1).join('/')
   return (
-    <div className="group flex w-full items-center gap-1.5 py-0.5 pr-2 text-[13px] text-aether-text hover:bg-white/5">
+    <div className="group flex w-full items-center gap-1.5 py-0.5 pr-2 text-[13px] text-aether-text hover:bg-aether-hover">
       <button onClick={() => void openFile(path)} title={path} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
         <StatusBadge status={status} />
         <span className="min-w-0 flex-1 truncate">
@@ -50,7 +50,7 @@ function FileRow({
       <button
         title={staged ? 'Unstage (-)' : 'Stage (+)'}
         onClick={() => void (staged ? unstage(path) : stage(path))}
-        className="shrink-0 rounded px-1 text-aether-text-dim opacity-0 hover:bg-white/10 group-hover:opacity-100"
+        className="shrink-0 rounded px-1 text-aether-text-dim opacity-0 hover:bg-aether-hover-strong group-hover:opacity-100"
       >
         {staged ? '−' : '＋'}
       </button>
@@ -78,7 +78,7 @@ function FileList({ files, staged }: { files: Array<{ path: string; status: stri
       {remaining > 0 && (
         <button
           onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-          className="w-full px-3 py-1 text-left text-[11px] text-aether-text-dim hover:bg-white/5"
+          className="w-full px-3 py-1 text-left text-[11px] text-aether-text-dim hover:bg-aether-hover"
         >
           Mostrar más ({remaining} restantes)
         </button>
@@ -116,11 +116,11 @@ export function GitView() {
     <div className="flex flex-1 flex-col overflow-y-auto">
       {/* Acciones globales */}
       <div className="flex items-center gap-1 px-2 py-1.5">
-        <button title="Stage all (＋)" onClick={() => void stageAll()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text hover:bg-white/10 disabled:opacity-40">＋</button>
-        <button title="Unstage all (−)" onClick={() => void unstageAll()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text hover:bg-white/10 disabled:opacity-40">−</button>
-        <button title="Pull (⬇)" onClick={() => void pull()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text hover:bg-white/10 disabled:opacity-40">⬇</button>
-        <button title="Push (⬆)" onClick={() => void push()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text hover:bg-white/10 disabled:opacity-40">⬆</button>
-        <button title="Refrescar" onClick={() => void refresh()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text-dim hover:bg-white/10 disabled:opacity-40">↻</button>
+        <button title="Stage all (＋)" onClick={() => void stageAll()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text hover:bg-aether-hover-strong disabled:opacity-40">＋</button>
+        <button title="Unstage all (−)" onClick={() => void unstageAll()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text hover:bg-aether-hover-strong disabled:opacity-40">−</button>
+        <button title="Pull (⬇)" onClick={() => void pull()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text hover:bg-aether-hover-strong disabled:opacity-40">⬇</button>
+        <button title="Push (⬆)" onClick={() => void push()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text hover:bg-aether-hover-strong disabled:opacity-40">⬆</button>
+        <button title="Refrescar" onClick={() => void refresh()} disabled={disabled} className="rounded px-2 py-1 text-[13px] text-aether-text-dim hover:bg-aether-hover-strong disabled:opacity-40">↻</button>
       </div>
 
       {/* Caja de commit */}
@@ -142,8 +142,8 @@ export function GitView() {
         >
           ✓ Commit ({staged.length} preparados)
         </button>
-        {lastAction && <p className="mt-1 text-[10px] text-emerald-400">{lastAction}</p>}
-        {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
+        {lastAction && <p className="mt-1 text-[10px] text-aether-success">{lastAction}</p>}
+        {error && <p className="mt-1 text-[10px] text-aether-danger">{error}</p>}
       </div>
 
       {/* Lista de cambios (paginada) */}

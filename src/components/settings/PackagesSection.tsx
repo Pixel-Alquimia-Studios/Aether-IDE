@@ -81,11 +81,11 @@ export function PackagesSection() {
           </button>
         </div>
         {catalogStatus === 'ready' && (
-          <p className="mt-2 text-[12px] text-emerald-400">✓ {t('packages.catalogReady')}</p>
+          <p className="mt-2 text-[12px] text-aether-success">✓ {t('packages.catalogReady')}</p>
         )}
         {catalogStatus === 'error' && (
           <div className="mt-2 rounded border border-red-500/40 bg-red-500/10 p-3">
-            <p className="text-[12px] font-medium text-red-400">✕ {t('packages.catalogError')}</p>
+            <p className="text-[12px] font-medium text-aether-danger">✕ {t('packages.catalogError')}</p>
             {catalogError && (
               <p className="mt-1 font-mono text-[11px] text-aether-text-dim">{catalogError}</p>
             )}
@@ -153,7 +153,7 @@ function PackageCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="text-[14px] font-semibold text-white">{entry.name}</h3>
+            <h3 className="text-[14px] font-semibold text-aether-text-strong">{entry.name}</h3>
             <span className="rounded border border-aether-border px-1.5 py-0.5 font-mono text-[10px] text-aether-text-dim">
               v{entry.version}
             </span>
@@ -169,7 +169,7 @@ function PackageCard({
         <div className="shrink-0">
           {busyState ? (
             <div className="w-40">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-aether-hover">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-aether-accent-strong to-aether-accent transition-all"
                   style={{ width: `${busyState.phase === 'downloading' ? busyState.pct : 100}%` }}
@@ -185,13 +185,13 @@ function PackageCard({
             // actualización 1-clic (packages_install hace reemplazo limpio
             // verificando sha256/firma/minAppVersion) junto a Desinstalar
             <div className="flex flex-col items-end gap-1.5">
-              <span className="text-[12px] text-emerald-400">
+              <span className="text-[12px] text-aether-success">
                 ✓ {t('packages.installed')} v{installedVersion}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   onClick={onUninstall}
-                  className="rounded border border-red-500/40 px-2.5 py-1 text-[11px] text-red-400 transition-colors hover:bg-red-500/10"
+                  className="rounded border border-red-500/40 px-2.5 py-1 text-[11px] text-aether-danger transition-colors hover:bg-red-500/10"
                 >
                   🗑️ {t('packages.uninstall')}
                 </button>
@@ -205,12 +205,12 @@ function PackageCard({
             </div>
           ) : isInstalled ? (
             <div className="flex items-center gap-2">
-              <span className="text-[12px] text-emerald-400">
+              <span className="text-[12px] text-aether-success">
                 ✓ {t('packages.installed')} {installedVersion !== entry.version ? `(${installedVersion})` : ''}
               </span>
               <button
                 onClick={onUninstall}
-                className="rounded border border-red-500/40 px-2.5 py-1 text-[11px] text-red-400 transition-colors hover:bg-red-500/10"
+                className="rounded border border-red-500/40 px-2.5 py-1 text-[11px] text-aether-danger transition-colors hover:bg-red-500/10"
               >
                 🗑️ {t('packages.uninstall')}
               </button>
@@ -227,7 +227,7 @@ function PackageCard({
       </div>
 
       {error && (
-        <p className="mt-2 rounded border border-red-500/40 bg-red-500/10 px-2 py-1 font-mono text-[11px] text-red-400">
+        <p className="mt-2 rounded border border-red-500/40 bg-red-500/10 px-2 py-1 font-mono text-[11px] text-aether-danger">
           {error}
         </p>
       )}

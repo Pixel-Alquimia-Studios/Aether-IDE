@@ -9,7 +9,7 @@ import { AboutSection } from '@/components/settings/AboutSection'
 import { FeedbackSection } from '@/components/settings/FeedbackSection'
 import { PackagesSection } from '@/components/settings/PackagesSection'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { useUiStore } from '@/stores/uiStore'
+import { FONT_SIZE_MAX, FONT_SIZE_MIN, useUiStore } from '@/stores/uiStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import type { ProviderInfo } from '@/types/ai'
 
@@ -112,7 +112,7 @@ export function SettingsView() {
     // z-40: por debajo de CommandPalette (50), TermsDialog (100) y
     // UpdateOverlay (200) — los tres deben poder abrirse POR ENCIMA
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-aether-overlay backdrop-blur-sm"
       onMouseDown={attemptClose}
     >
       <div
@@ -123,7 +123,7 @@ export function SettingsView() {
         aria-label={t('settings.title')}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
-        className="flex h-[85vh] w-[92vw] max-w-5xl flex-col overflow-hidden rounded-xl border border-white/10 bg-aether-surface/85 shadow-2xl outline-none backdrop-blur-2xl"
+        className="flex h-[85vh] w-[92vw] max-w-5xl flex-col overflow-hidden rounded-xl border border-aether-border bg-aether-surface/85 shadow-2xl outline-none backdrop-blur-2xl"
       >
         <div className="flex items-center justify-between border-b border-aether-border px-6 py-4">
           <div>
@@ -133,7 +133,7 @@ export function SettingsView() {
           <button
             onClick={attemptClose}
             title={t('settings.close')}
-            className="rounded px-2 py-1 text-[14px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text"
+            className="rounded px-2 py-1 text-[14px] text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-text"
           >
             ✕
           </button>
@@ -141,11 +141,11 @@ export function SettingsView() {
 
         {confirmClose && (
           <div className="border-b border-amber-500/30 bg-amber-500/10 px-6 py-3">
-            <p className="text-[13px] text-amber-300">{t('settings.closeConfirmBody')}</p>
+            <p className="text-[13px] text-aether-warning">{t('settings.closeConfirmBody')}</p>
             <div className="mt-2 flex gap-2">
               <button
                 onClick={() => setSettingsOpen(false)}
-                className="rounded border border-amber-500/50 px-3 py-1.5 text-[12px] font-medium text-amber-300 hover:bg-amber-500/20"
+                className="rounded border border-amber-500/50 px-3 py-1.5 text-[12px] font-medium text-aether-warning hover:bg-amber-500/20"
               >
                 {t('settings.closeDiscard')}
               </button>
@@ -154,7 +154,7 @@ export function SettingsView() {
                   setConfirmClose(false)
                   panelRef.current?.focus()
                 }}
-                className="rounded border border-aether-border px-3 py-1.5 text-[12px] text-aether-text-dim hover:bg-white/5"
+                className="rounded border border-aether-border px-3 py-1.5 text-[12px] text-aether-text-dim hover:bg-aether-hover"
               >
                 {t('settings.closeKeep')}
               </button>
@@ -168,18 +168,28 @@ export function SettingsView() {
               onClick={() => setSection('general')}
               className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
                 section === 'general'
-                  ? 'bg-aether-accent/20 text-white'
-                  : 'text-aether-text hover:bg-white/5'
+                  ? 'bg-aether-accent/20 text-aether-text-strong'
+                  : 'text-aether-text hover:bg-aether-hover'
               }`}
             >
               ⚙️ {t('settings.general')}
             </button>
             <button
+              onClick={() => setSection('appearance')}
+              className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
+                section === 'appearance'
+                  ? 'bg-aether-accent/20 text-aether-text-strong'
+                  : 'text-aether-text hover:bg-aether-hover'
+              }`}
+            >
+              🎨 {t('settings.appearance')}
+            </button>
+            <button
               onClick={() => setSection('providers')}
               className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
                 section === 'providers'
-                  ? 'bg-aether-accent/20 text-white'
-                  : 'text-aether-text hover:bg-white/5'
+                  ? 'bg-aether-accent/20 text-aether-text-strong'
+                  : 'text-aether-text hover:bg-aether-hover'
               }`}
             >
               🔌 {t('settings.providers')}
@@ -188,8 +198,8 @@ export function SettingsView() {
               onClick={() => setSection('permissions')}
               className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
                 section === 'permissions'
-                  ? 'bg-aether-accent/20 text-white'
-                  : 'text-aether-text hover:bg-white/5'
+                  ? 'bg-aether-accent/20 text-aether-text-strong'
+                  : 'text-aether-text hover:bg-aether-hover'
               }`}
             >
               🔐 {t('perm.title')}
@@ -198,8 +208,8 @@ export function SettingsView() {
               onClick={() => setSection('packages')}
               className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
                 section === 'packages'
-                  ? 'bg-aether-accent/20 text-white'
-                  : 'text-aether-text hover:bg-white/5'
+                  ? 'bg-aether-accent/20 text-aether-text-strong'
+                  : 'text-aether-text hover:bg-aether-hover'
               }`}
             >
               📦 {t('settings.packages')}
@@ -208,8 +218,8 @@ export function SettingsView() {
               onClick={() => setSection('feedback')}
               className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
                 section === 'feedback'
-                  ? 'bg-aether-accent/20 text-white'
-                  : 'text-aether-text hover:bg-white/5'
+                  ? 'bg-aether-accent/20 text-aether-text-strong'
+                  : 'text-aether-text hover:bg-aether-hover'
               }`}
             >
               📝 {t('settings.feedbackTitle')}
@@ -218,8 +228,8 @@ export function SettingsView() {
               onClick={() => setSection('about')}
               className={`mt-0.5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] ${
                 section === 'about'
-                  ? 'bg-aether-accent/20 text-white'
-                  : 'text-aether-text hover:bg-white/5'
+                  ? 'bg-aether-accent/20 text-aether-text-strong'
+                  : 'text-aether-text hover:bg-aether-hover'
               }`}
             >
               ℹ️ {t('settings.about')}
@@ -227,6 +237,8 @@ export function SettingsView() {
           </div>
           {section === 'general' ? (
             <GeneralSection />
+          ) : section === 'appearance' ? (
+            <AppearanceSection />
           ) : section === 'permissions' ? (
             <PermissionsSection />
           ) : section === 'packages' ? (
@@ -279,8 +291,8 @@ function GeneralSection() {
             onClick={() => toggleAutoSave()}
             className={`rounded border px-3 py-1.5 text-[12px] font-medium ${
               autoSave
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                : 'border-aether-border text-aether-text-dim hover:bg-white/5'
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-aether-success'
+                : 'border-aether-border text-aether-text-dim hover:bg-aether-hover'
             }`}
           >
             {autoSave ? '✓ ON' : 'OFF'}
@@ -294,12 +306,116 @@ function GeneralSection() {
         <div className="mt-2">
           <button
             onClick={() => setTermsDialogOpen(true)}
-            className="rounded border border-aether-border px-3 py-1.5 text-[12px] text-aether-text-dim hover:bg-white/5"
+            className="rounded border border-aether-border px-3 py-1.5 text-[12px] text-aether-text-dim hover:bg-aether-hover"
           >
             📄 {t('terms.dialogTitle')}
           </button>
         </div>
       </section>
+    </div>
+  )
+}
+
+/**
+ * Apariencia (v0.7.1): tema claro/oscuro + preferencias reales de Monaco.
+ * Cada control aplica EN VIVO vía uiStore.setEditorPrefs (persistencia
+ * inmediata en session.json + bootstrap localStorage) — no hay botón Guardar.
+ */
+function AppearanceSection() {
+  const prefs = useUiStore((s) => s.editorPrefs)
+  const setPrefs = useUiStore((s) => s.setEditorPrefs)
+  const t = useT()
+
+  return (
+    <div className="flex-1 overflow-y-auto p-6">
+      <section>
+        <label className="text-[11px] font-semibold uppercase tracking-wider text-aether-text-dim">
+          {t('settings.theme')}
+        </label>
+        <div className="mt-2">
+          <select
+            value={prefs.theme}
+            onChange={(e) => setPrefs({ theme: e.target.value as 'dark' | 'light' })}
+            className="w-80 rounded border border-aether-border bg-aether-bg px-3 py-1.5 text-[13px] text-aether-text outline-none focus:border-aether-accent"
+          >
+            <option value="dark">{t('settings.themeDark')}</option>
+            <option value="light">{t('settings.themeLight')}</option>
+          </select>
+        </div>
+      </section>
+      <section className="mt-6">
+        <label className="text-[11px] font-semibold uppercase tracking-wider text-aether-text-dim">
+          {t('settings.fontSize')}
+        </label>
+        <div className="mt-2">
+          <select
+            value={prefs.fontSize}
+            onChange={(e) => setPrefs({ fontSize: Number(e.target.value) })}
+            className="w-80 rounded border border-aether-border bg-aether-bg px-3 py-1.5 text-[13px] text-aether-text outline-none focus:border-aether-accent"
+          >
+            {Array.from({ length: FONT_SIZE_MAX - FONT_SIZE_MIN + 1 }, (_, i) => FONT_SIZE_MIN + i).map(
+              (size) => (
+                <option key={size} value={size}>
+                  {size} px
+                </option>
+              ),
+            )}
+          </select>
+        </div>
+      </section>
+      <section className="mt-6">
+        <label className="text-[11px] font-semibold uppercase tracking-wider text-aether-text-dim">
+          {t('settings.wordWrap')}
+        </label>
+        <div className="mt-2">
+          <button
+            onClick={() => setPrefs({ wordWrap: !prefs.wordWrap })}
+            className={`rounded border px-3 py-1.5 text-[12px] font-medium ${
+              prefs.wordWrap
+                ? 'border-aether-accent/40 bg-aether-accent/10 text-aether-text'
+                : 'border-aether-border text-aether-text-dim hover:bg-aether-hover'
+            }`}
+          >
+            {prefs.wordWrap ? '✓ ON' : 'OFF'}
+          </button>
+        </div>
+      </section>
+      <section className="mt-6">
+        <label className="text-[11px] font-semibold uppercase tracking-wider text-aether-text-dim">
+          {t('settings.minimap')}
+        </label>
+        <div className="mt-2">
+          <button
+            onClick={() => setPrefs({ minimap: !prefs.minimap })}
+            className={`rounded border px-3 py-1.5 text-[12px] font-medium ${
+              prefs.minimap
+                ? 'border-aether-accent/40 bg-aether-accent/10 text-aether-text'
+                : 'border-aether-border text-aether-text-dim hover:bg-aether-hover'
+            }`}
+          >
+            {prefs.minimap ? '✓ ON' : 'OFF'}
+          </button>
+        </div>
+      </section>
+      <section className="mt-6">
+        <label className="text-[11px] font-semibold uppercase tracking-wider text-aether-text-dim">
+          {t('settings.tabSize')}
+        </label>
+        <div className="mt-2">
+          <select
+            value={prefs.tabSize}
+            onChange={(e) => setPrefs({ tabSize: Number(e.target.value) })}
+            className="w-80 rounded border border-aether-border bg-aether-bg px-3 py-1.5 text-[13px] text-aether-text outline-none focus:border-aether-accent"
+          >
+            <option value="2">2</option>
+            <option value="4">4</option>
+            <option value="8">8</option>
+          </select>
+        </div>
+      </section>
+      <p className="mt-6 max-w-xl text-[11px] leading-relaxed text-aether-text-dim">
+        {t('settings.appearanceNote')}
+      </p>
     </div>
   )
 }
@@ -328,8 +444,8 @@ function ProvidersSection() {
               onClick={() => selectProvider(provider.id)}
               className={`rounded px-2 py-1 text-[12px] ${
                 provider.id === selectedProviderId
-                  ? 'bg-aether-accent/20 font-medium text-white'
-                  : 'text-aether-text-dim hover:bg-white/5'
+                  ? 'bg-aether-accent/20 font-medium text-aether-text-strong'
+                  : 'text-aether-text-dim hover:bg-aether-hover'
               }`}
             >
               {provider.name} {badge}
@@ -371,12 +487,12 @@ function KeyBadge({ providerId, isConfigured }: { providerId: string; isConfigur
   if (validation?.estado === 'rejected') {
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
-        <span className="inline-block rounded bg-red-500/15 px-2 py-0.5 text-[11px] text-red-400">
+        <span className="inline-block rounded bg-red-500/15 px-2 py-0.5 text-[11px] text-aether-danger">
           {t('settings.keyRejected')}
         </span>
         <button
           onClick={() => void validateKey(providerId)}
-          className="rounded border border-aether-border px-2 py-0.5 text-[11px] text-aether-text-dim hover:bg-white/5"
+          className="rounded border border-aether-border px-2 py-0.5 text-[11px] text-aether-text-dim hover:bg-aether-hover"
         >
           {t('settings.keyRetry')}
         </button>
@@ -389,13 +505,13 @@ function KeyBadge({ providerId, isConfigured }: { providerId: string; isConfigur
     const reason = t(`settings.reason.${validation.motivo}` as TranslationKey)
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
-        <span className="inline-block rounded bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-400">
+        <span className="inline-block rounded bg-amber-500/15 px-2 py-0.5 text-[11px] text-aether-warning">
           {t('settings.keyUnverifiable')}
           {validation.httpStatus ? ` (HTTP ${validation.httpStatus})` : ''} — {reason}
         </span>
         <button
           onClick={() => void validateKey(providerId)}
-          className="rounded border border-aether-border px-2 py-0.5 text-[11px] text-aether-text-dim hover:bg-white/5"
+          className="rounded border border-aether-border px-2 py-0.5 text-[11px] text-aether-text-dim hover:bg-aether-hover"
         >
           {t('settings.keyRetry')}
         </button>
@@ -408,7 +524,7 @@ function KeyBadge({ providerId, isConfigured }: { providerId: string; isConfigur
     const verified = validation?.estado === 'valid'
     const withHint = status?.hint ? ` · …${status.hint}` : ''
     return (
-      <span className="inline-block rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-400">
+      <span className="inline-block rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] text-aether-success">
         {verified ? t('settings.keyValidated') : t('settings.keyConfigured')}
         {withHint}
       </span>
@@ -416,7 +532,7 @@ function KeyBadge({ providerId, isConfigured }: { providerId: string; isConfigur
   }
 
   return (
-    <span className="inline-block rounded bg-red-500/15 px-2 py-0.5 text-[11px] text-red-400">
+    <span className="inline-block rounded bg-red-500/15 px-2 py-0.5 text-[11px] text-aether-danger">
       {t('settings.keyNotConfigured')}
     </span>
   )
@@ -438,7 +554,7 @@ function DeleteKeyButton({ providerId }: { providerId: string }) {
     return (
       <button
         onClick={() => setConfirming(true)}
-        className="rounded border border-aether-border px-3 py-1.5 text-[13px] text-aether-text-dim hover:bg-white/5"
+        className="rounded border border-aether-border px-3 py-1.5 text-[13px] text-aether-text-dim hover:bg-aether-hover"
       >
         {t('settings.delete')}
       </button>
@@ -447,7 +563,7 @@ function DeleteKeyButton({ providerId }: { providerId: string }) {
   return (
     <span className="flex flex-col gap-1">
       <span className="flex items-center gap-1">
-        <span className="text-[11px] text-amber-400">{t('settings.deleteConfirm')}</span>
+        <span className="text-[11px] text-aether-warning">{t('settings.deleteConfirm')}</span>
         <button
           onClick={() => {
             setConfirming(false)
@@ -459,7 +575,7 @@ function DeleteKeyButton({ providerId }: { providerId: string }) {
         </button>
         <button
           onClick={() => setConfirming(false)}
-          className="rounded border border-aether-border px-2 py-1 text-[11px] text-aether-text-dim hover:bg-white/5"
+          className="rounded border border-aether-border px-2 py-1 text-[11px] text-aether-text-dim hover:bg-aether-hover"
         >
           {t('settings.deleteNo')}
         </button>
@@ -544,16 +660,16 @@ function CustomBaseUrlSection({ savedUrl }: { savedUrl: string }) {
       </p>
       {host && (
         <p className="mt-2 max-w-xl text-[12px] text-aether-text">
-          {t('settings.customKeyHost')} <span className="font-mono text-amber-400">{host}</span>
+          {t('settings.customKeyHost')} <span className="font-mono text-aether-warning">{host}</span>
         </p>
       )}
       {saved && !error && (
-        <p className="mt-2 text-xs text-emerald-400">{t('settings.customUrlSaved')}</p>
+        <p className="mt-2 text-xs text-aether-success">{t('settings.customUrlSaved')}</p>
       )}
       {keyRemoved && (
-        <p className="mt-2 text-xs text-amber-400">{t('settings.customKeyRemoved')}</p>
+        <p className="mt-2 text-xs text-aether-warning">{t('settings.customKeyRemoved')}</p>
       )}
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-xs text-aether-danger">{error}</p>}
     </section>
   )
 }
@@ -626,7 +742,7 @@ function ProviderDetail({ provider }: { provider: ProviderInfo }) {
             ))}
           </select>
           {models.length > 0 && filteredModels.length === 0 && (
-            <p className="text-xs text-amber-400">
+            <p className="text-xs text-aether-warning">
               {t('settings.modelFilterEmpty').replace('{query}', modelFilter.trim())}
             </p>
           )}
@@ -646,13 +762,13 @@ function ProviderDetail({ provider }: { provider: ProviderInfo }) {
             <button
               onClick={() => void fetchModels(provider.id)}
               disabled={provider.requiresKey && !keyConfigured[provider.id]}
-              className="rounded border border-aether-border px-3 py-1.5 text-[13px] text-aether-text-dim hover:bg-white/5 disabled:opacity-40"
+              className="rounded border border-aether-border px-3 py-1.5 text-[13px] text-aether-text-dim hover:bg-aether-hover disabled:opacity-40"
             >
               {isFetching ? t('settings.loadingModels') : t('settings.refreshModels')}
             </button>
           </div>
           {fetchModelsError[provider.id] && (
-            <p className="text-xs text-red-400">{fetchModelsError[provider.id]}</p>
+            <p className="text-xs text-aether-danger">{fetchModelsError[provider.id]}</p>
           )}
           {modelInfo && (
             <p className="mt-2 text-[11px] text-aether-text-dim">
@@ -722,10 +838,10 @@ function PermissionsSection() {
       <h2 className="text-[14px] font-semibold text-aether-text">{t('perm.title')}</h2>
       <p className="mt-1 text-[12px] text-aether-text-dim">{t('perm.description')}</p>
 
-      {!rootPath && <p className="mt-4 text-[12px] text-amber-400">{t('perm.noWorkspace')}</p>}
+      {!rootPath && <p className="mt-4 text-[12px] text-aether-warning">{t('perm.noWorkspace')}</p>}
 
       {unsafe && (
-        <p className="mt-4 max-w-xl text-[12px] leading-relaxed text-amber-400">
+        <p className="mt-4 max-w-xl text-[12px] leading-relaxed text-aether-warning">
           {t('perm.unsafeWorkspace')}
         </p>
       )}
@@ -741,7 +857,7 @@ function PermissionsSection() {
                 onClick={() => setPermissions(rootPath, { write: 'ask' })}
                 className={`block w-full max-w-md rounded border px-3 py-2 text-left text-[13px] transition-colors ${
                   current.write === 'ask'
-                    ? 'border-aether-accent bg-aether-accent/10 text-white'
+                    ? 'border-aether-accent bg-aether-accent/10 text-aether-text-strong'
                     : 'border-aether-border bg-aether-bg text-aether-text-dim hover:border-aether-border hover:text-aether-text'
                 }`}
               >
@@ -751,7 +867,7 @@ function PermissionsSection() {
                 onClick={() => setPermissions(rootPath, { write: 'allow' })}
                 className={`block w-full max-w-md rounded border px-3 py-2 text-left text-[13px] transition-colors ${
                   current.write === 'allow'
-                    ? 'border-aether-accent bg-aether-accent/10 text-white'
+                    ? 'border-aether-accent bg-aether-accent/10 text-aether-text-strong'
                     : 'border-aether-border bg-aether-bg text-aether-text-dim hover:border-aether-border hover:text-aether-text'
                 }`}
               >
@@ -769,7 +885,7 @@ function PermissionsSection() {
                 onClick={() => setPermissions(rootPath, { execute: 'ask' })}
                 className={`block w-full max-w-md rounded border px-3 py-2 text-left text-[13px] transition-colors ${
                   current.execute === 'ask'
-                    ? 'border-aether-accent bg-aether-accent/10 text-white'
+                    ? 'border-aether-accent bg-aether-accent/10 text-aether-text-strong'
                     : 'border-aether-border bg-aether-bg text-aether-text-dim hover:border-aether-border hover:text-aether-text'
                 }`}
               >
@@ -779,7 +895,7 @@ function PermissionsSection() {
                 onClick={() => setPermissions(rootPath, { execute: 'safe' })}
                 className={`block w-full max-w-md rounded border px-3 py-2 text-left text-[13px] transition-colors ${
                   current.execute === 'safe'
-                    ? 'border-aether-accent bg-aether-accent/10 text-white'
+                    ? 'border-aether-accent bg-aether-accent/10 text-aether-text-strong'
                     : 'border-aether-border bg-aether-bg text-aether-text-dim hover:border-aether-border hover:text-aether-text'
                 }`}
               >
@@ -807,7 +923,7 @@ function PermissionsSection() {
                 onClick={() => setPermissions(rootPath, { packages: 'ask' })}
                 className={`block w-full max-w-md rounded border px-3 py-2 text-left text-[13px] transition-colors ${
                   current.packages === 'ask'
-                    ? 'border-aether-accent bg-aether-accent/10 text-white'
+                    ? 'border-aether-accent bg-aether-accent/10 text-aether-text-strong'
                     : 'border-aether-border bg-aether-bg text-aether-text-dim hover:border-aether-border hover:text-aether-text'
                 }`}
               >
@@ -817,7 +933,7 @@ function PermissionsSection() {
                 onClick={() => setPermissions(rootPath, { packages: 'allow' })}
                 className={`block w-full max-w-md rounded border px-3 py-2 text-left text-[13px] transition-colors ${
                   current.packages === 'allow'
-                    ? 'border-aether-accent bg-aether-accent/10 text-white'
+                    ? 'border-aether-accent bg-aether-accent/10 text-aether-text-strong'
                     : 'border-aether-border bg-aether-bg text-aether-text-dim hover:border-aether-border hover:text-aether-text'
                 }`}
               >

@@ -52,7 +52,7 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-[10vh] backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-aether-overlay pt-[10vh] backdrop-blur-sm"
       onClick={() => setPaletteOpen(false)}
     >
       <div
@@ -86,8 +86,8 @@ export function CommandPalette() {
               onMouseEnter={() => setActiveIndex(i)}
               className={`relative flex w-full items-center justify-between gap-3 rounded-md px-4 py-1.5 text-left text-[13px] ${
                 i === activeIndex
-                  ? 'bg-aether-accent/20 text-white'
-                  : 'text-aether-text hover:bg-white/[0.04]'
+                  ? 'bg-aether-accent/20 text-aether-text-strong'
+                  : 'text-aether-text hover:bg-aether-hover'
               }`}
             >
               {i === activeIndex && (
@@ -98,7 +98,7 @@ export function CommandPalette() {
                 {cmd.title}
               </span>
               {cmd.keybinding && (
-                <kbd className="shrink-0 rounded border border-aether-border bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-aether-text-dim">
+                <kbd className="shrink-0 rounded border border-aether-border bg-aether-hover px-1.5 py-0.5 font-mono text-[10px] text-aether-text-dim">
                   {cmd.keybinding}
                 </kbd>
               )}

@@ -5,9 +5,9 @@ import type { LspDiagnostic } from '@/stores/lspStore'
 import { useLspStore } from '@/stores/lspStore'
 
 const SEVERITY_STYLE: Record<string, { icon: string; className: string }> = {
-  error: { icon: '✕', className: 'text-red-400' },
-  warning: { icon: '⚠', className: 'text-amber-400' },
-  info: { icon: 'ℹ', className: 'text-sky-400' },
+  error: { icon: '✕', className: 'text-aether-danger' },
+  warning: { icon: '⚠', className: 'text-aether-warning' },
+  info: { icon: 'ℹ', className: 'text-aether-info' },
   hint: { icon: '💡', className: 'text-aether-text-dim' },
 }
 
@@ -65,7 +65,7 @@ export function ProblemsStrip({ path }: { path: string | null }) {
           <button
             key={`${d.line}-${d.column}-${i}`}
             onClick={() => jumpTo(d)}
-            className="flex w-full items-start gap-2 px-3 py-0.5 text-left text-[11px] hover:bg-white/5"
+            className="flex w-full items-start gap-2 px-3 py-0.5 text-left text-[11px] hover:bg-aether-hover"
             title={`${d.path} — ${d.message}`}
           >
             <span className={`shrink-0 font-mono ${style.className}`}>{style.icon}</span>

@@ -670,6 +670,34 @@ pub struct SessionData {
     /// URL base del proveedor personalizado (se re-valida en Rust al usar)
     #[serde(default)]
     pub custom_base_url: Option<String>,
+    /// Preferencias de apariencia/editor (v0.7.1): tema + opciones de Monaco.
+    /// Option + default → las sesiones antiguas (sin el campo) cargan igual.
+    #[serde(default)]
+    pub appearance: Option<AppearancePrefs>,
+}
+
+/// Espejo Rust de `EditorPrefs` (src/stores/uiStore.ts). Los rangos se
+/// validan en el frontend al leer; aquí solo se persisten tal cual.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AppearancePrefs {
+    pub theme: String,
+    pub font_size: u32,
+    pub word_wrap: bool,
+    pub minimap: bool,
+    pub tab_size: u32,
+}
+
+impl Default for AppearancePrefs {
+    fn default() -> Self {
+        Self {
+            theme: "dark".to_string(),
+            font_size: 13,
+            word_wrap: false,
+            minimap: true,
+            tab_size: 2,
+        }
+    }
 }
 
 #[tauri::command]

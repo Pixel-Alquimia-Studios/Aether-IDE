@@ -90,12 +90,12 @@ export function ExplorerContextMenu() {
 
         {confirming ? (
           <div className="p-3">
-            <p className="text-[12px] font-medium text-amber-400">⚠ {t('explorer.deleteTitle')}</p>
+            <p className="text-[12px] font-medium text-aether-warning">⚠ {t('explorer.deleteTitle')}</p>
             <p className="mt-1 text-[11px] leading-relaxed text-aether-text-dim">
               {t('explorer.deleteConfirmBody').replace('{name}', menu.name)}
             </p>
             {error && (
-              <p className="mt-2 rounded border border-red-500/40 bg-red-500/10 px-2 py-1 font-mono text-[10px] text-red-400">
+              <p className="mt-2 rounded border border-red-500/40 bg-red-500/10 px-2 py-1 font-mono text-[10px] text-aether-danger">
                 {error}
               </p>
             )}
@@ -103,7 +103,7 @@ export function ExplorerContextMenu() {
               <button
                 onClick={() => void doDelete()}
                 disabled={busy}
-                className="rounded border border-red-500/50 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-400 transition-colors hover:bg-red-500/20 disabled:opacity-50"
+                className="rounded border border-red-500/50 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-aether-danger transition-colors hover:bg-red-500/20 disabled:opacity-50"
               >
                 {busy ? '⏳' : '🗑'} {t('explorer.delete')}
               </button>
@@ -112,7 +112,7 @@ export function ExplorerContextMenu() {
                   setConfirming(false)
                   setError(null)
                 }}
-                className="rounded border border-aether-border px-2.5 py-1 text-[11px] text-aether-text-dim transition-colors hover:bg-white/5"
+                className="rounded border border-aether-border px-2.5 py-1 text-[11px] text-aether-text-dim transition-colors hover:bg-aether-hover"
               >
                 {t('explorer.cancel')}
               </button>
@@ -125,13 +125,13 @@ export function ExplorerContextMenu() {
                 setRenamingNode({ path: menu.path, name: menu.name, isDir: menu.isDir })
                 close()
               }}
-              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-aether-text transition-colors hover:bg-white/5"
+              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-aether-text transition-colors hover:bg-aether-hover"
             >
               ✏️ {t('explorer.rename')}
             </button>
             <button
               onClick={() => setConfirming(true)}
-              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-aether-text transition-colors hover:bg-red-500/10 hover:text-red-400"
+              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-aether-text transition-colors hover:bg-red-500/10 hover:text-aether-danger"
             >
               🗑️ {t('explorer.delete')}
             </button>

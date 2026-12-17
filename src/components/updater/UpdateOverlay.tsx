@@ -52,12 +52,12 @@ export function UpdateOverlay({ update, onClose }: { update: Update; onClose: ()
             : ''
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-aether-overlay-strong backdrop-blur-sm">
       <div className="w-[420px] max-w-[90vw] rounded-xl border border-white/10 bg-aether-surface/85 p-6 shadow-2xl backdrop-blur-2xl">
         <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-aether-accent/30 to-aether-accent/5 text-lg text-aether-accent shadow-[0_0_14px_rgba(167,139,250,0.3)]">
           <AetherMark size={24} variant="gradient" />
         </div>
-        <h2 className="text-[18px] font-semibold text-white">
+        <h2 className="text-[18px] font-semibold text-aether-text-strong">
           Aether IDE — Actualización disponible
         </h2>
         <p className="mt-2 text-[13px] text-aether-text-dim">
@@ -79,7 +79,7 @@ export function UpdateOverlay({ update, onClose }: { update: Update; onClose: ()
             </button>
             <button
               onClick={onClose}
-              className="rounded border border-aether-border px-3 py-2 text-[13px] text-aether-text-dim hover:bg-white/5"
+              className="rounded border border-aether-border px-3 py-2 text-[13px] text-aether-text-dim hover:bg-aether-hover"
             >
               Más tarde
             </button>
@@ -88,7 +88,7 @@ export function UpdateOverlay({ update, onClose }: { update: Update; onClose: ()
 
         {phase !== 'confirm' && phase !== 'error' && (
           <div className="mt-6">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-aether-hover">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-aether-accent-strong to-aether-accent transition-all duration-300"
                 style={{ width: `${phase === 'downloading' ? progress : 100}%` }}
@@ -100,10 +100,10 @@ export function UpdateOverlay({ update, onClose }: { update: Update; onClose: ()
 
         {phase === 'error' && (
           <div className="mt-4">
-            <p className="text-[12px] text-red-400">{phaseLabel}</p>
+            <p className="text-[12px] text-aether-danger">{phaseLabel}</p>
             <button
               onClick={onClose}
-              className="mt-2 w-full rounded border border-aether-border px-3 py-2 text-[12px] text-aether-text-dim hover:bg-white/5"
+              className="mt-2 w-full rounded border border-aether-border px-3 py-2 text-[12px] text-aether-text-dim hover:bg-aether-hover"
             >
               Cerrar
             </button>

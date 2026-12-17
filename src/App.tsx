@@ -169,12 +169,12 @@ export default function App() {
       {/* B-16 (v0.6.0): la sesión anterior estaba corrupta y fue cuarentenada
           (session.json.corrupt) — feedback visible, arranque con defaults */}
       {sessionQuarantined && (
-        <div className="flex items-center justify-between gap-2 border-b border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[12px] text-amber-400">
+        <div className="flex items-center justify-between gap-2 border-b border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[12px] text-aether-warning">
           <span>⚠ {t('session.quarantined')}</span>
           <button
             title={t('session.quarantineDismiss')}
             onClick={() => useUiStore.setState({ sessionQuarantined: false })}
-            className="rounded px-1.5 text-amber-400 hover:bg-amber-500/20"
+            className="rounded px-1.5 text-aether-warning hover:bg-amber-500/20"
           >
             ✕
           </button>
@@ -210,7 +210,7 @@ export default function App() {
           <button
             title="Cerrar panel"
             onClick={() => togglePanel()}
-            className="rounded px-1.5 text-aether-text-dim hover:bg-white/10"
+            className="rounded px-1.5 text-aether-text-dim hover:bg-aether-hover-strong"
           >
             ✕
           </button>

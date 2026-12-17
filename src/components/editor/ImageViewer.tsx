@@ -37,7 +37,7 @@ export function ImageViewer({ tab }: { tab: EditorTab }) {
         <button
           title="Alejar"
           onClick={() => setZoom((z) => Math.max(0.1, (z === 'fit' ? 1 : z) - 0.25))}
-          className="rounded px-2 py-0.5 text-[14px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text"
+          className="rounded px-2 py-0.5 text-[14px] text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-text"
         >
           −
         </button>
@@ -47,14 +47,14 @@ export function ImageViewer({ tab }: { tab: EditorTab }) {
         <button
           title="Acercar"
           onClick={() => setZoom((z) => Math.min(8, (z === 'fit' ? 1 : z) + 0.25))}
-          className="rounded px-2 py-0.5 text-[14px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text"
+          className="rounded px-2 py-0.5 text-[14px] text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-text"
         >
           ＋
         </button>
         <button
           title="Tamaño real (100%)"
           onClick={() => setZoom(1)}
-          className={`rounded px-2 py-0.5 text-[11px] transition-colors hover:bg-white/10 ${
+          className={`rounded px-2 py-0.5 text-[11px] transition-colors hover:bg-aether-hover-strong ${
             zoom === 1 ? 'text-aether-accent' : 'text-aether-text-dim hover:text-aether-text'
           }`}
         >
@@ -63,7 +63,7 @@ export function ImageViewer({ tab }: { tab: EditorTab }) {
         <button
           title="Ajustar al panel"
           onClick={() => setZoom('fit')}
-          className={`rounded px-2 py-0.5 text-[11px] transition-colors hover:bg-white/10 ${
+          className={`rounded px-2 py-0.5 text-[11px] transition-colors hover:bg-aether-hover-strong ${
             zoom === 'fit' ? 'text-aether-accent' : 'text-aether-text-dim hover:text-aether-text'
           }`}
         >

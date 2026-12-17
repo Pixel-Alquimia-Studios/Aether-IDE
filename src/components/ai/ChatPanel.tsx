@@ -466,7 +466,7 @@ const openSettings = useUiStore((s) => s.openSettings)
           title={t('chat.newChat')}
           onClick={() => void newChat()}
           disabled={streaming || agentRunning}
-          className="rounded-md px-1.5 py-1 text-[15px] leading-none text-aether-text transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30"
+          className="rounded-md px-1.5 py-1 text-[15px] leading-none text-aether-text transition-colors hover:bg-aether-hover-strong hover:text-aether-text-strong disabled:opacity-30"
         >
           ＋
         </button>
@@ -492,7 +492,7 @@ const openSettings = useUiStore((s) => s.openSettings)
             setRenaming(true)
           }}
           disabled={!chatId || streaming || agentRunning}
-          className="rounded-md px-1.5 py-1 text-[12px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text disabled:opacity-30"
+          className="rounded-md px-1.5 py-1 text-[12px] text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-text disabled:opacity-30"
         >
           ✎
         </button>
@@ -500,7 +500,7 @@ const openSettings = useUiStore((s) => s.openSettings)
           title={t('chat.deleteChat')}
           onClick={() => chatId && void deleteChatAction(chatId)}
           disabled={!chatId || streaming || agentRunning}
-          className="rounded-md px-1.5 py-1 text-[12px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-red-400 disabled:opacity-30"
+          className="rounded-md px-1.5 py-1 text-[12px] text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-danger disabled:opacity-30"
         >
           🗑
         </button>
@@ -508,7 +508,7 @@ const openSettings = useUiStore((s) => s.openSettings)
         <button
           title={t('chat.close')}
           onClick={() => setChatPanelVisible(false)}
-          className="rounded-md px-1.5 py-1 text-[12px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text"
+          className="rounded-md px-1.5 py-1 text-[12px] text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-text"
         >
           ✕
         </button>
@@ -710,7 +710,7 @@ const openSettings = useUiStore((s) => s.openSettings)
                       {botEmoji}
                     </span>
                     <span className="text-[11px] font-bold text-aether-text">{botKey}</span>
-                    <span className="rounded-full bg-white/[0.06] px-1.5 py-px text-[9px] text-aether-text-dim">
+                    <span className="rounded-full bg-aether-hover px-1.5 py-px text-[9px] text-aether-text-dim">
                       subagente · solo lectura
                     </span>
                   </div>
@@ -731,7 +731,7 @@ const openSettings = useUiStore((s) => s.openSettings)
               <div
                 className={`max-w-[88%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed transition-shadow ${
                   isUser
-                    ? 'rounded-br-sm bg-gradient-to-br from-aether-accent/30 to-aether-accent/15 text-white ring-1 ring-aether-accent/25'
+                    ? 'rounded-br-sm bg-gradient-to-br from-aether-accent/30 to-aether-accent/15 text-aether-text-strong ring-1 ring-aether-accent/25'
                     : 'rounded-bl-sm border border-aether-border/60 bg-aether-surface text-aether-text shadow-sm'
                 }`}
               >
@@ -771,14 +771,14 @@ const openSettings = useUiStore((s) => s.openSettings)
                   <button
                     title={t('chat.editResendTitle')}
                     onClick={() => editMessageByTurn(msg.turnId as string, msg.content)}
-                    className="rounded px-1.5 py-0.5 text-[11px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text"
+                    className="rounded px-1.5 py-0.5 text-[11px] text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-text"
                   >
                     ✏️
                   </button>
                   <button
                     title={t('chat.deleteRevertTitle')}
                     onClick={() => truncateFromTurn(msg.turnId as string)}
-                    className="rounded px-1.5 py-0.5 text-[11px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-red-400"
+                    className="rounded px-1.5 py-0.5 text-[11px] text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-danger"
                   >
                     🗑
                   </button>
@@ -790,8 +790,8 @@ const openSettings = useUiStore((s) => s.openSettings)
         {statusText && (
           <p className="text-center text-[11px] text-aether-text-dim">{statusText}</p>
         )}
-        {error && <p className="text-center text-[11px] text-red-400">{error}</p>}
-        {agentError && <p className="text-center text-[11px] text-red-400">{agentError}</p>}
+        {error && <p className="text-center text-[11px] text-aether-danger">{error}</p>}
+        {agentError && <p className="text-center text-[11px] text-aether-danger">{agentError}</p>}
         {/* 401/403 del chat: mensaje claro + acceso directo a Ajustes.
             El estado guardado de la key NO cambia desde el chat */}
         {(() => {
@@ -801,7 +801,7 @@ const openSettings = useUiStore((s) => s.openSettings)
           if (!m) return null
           return (
             <div className="mx-auto mt-1 flex max-w-xl flex-col items-center gap-1">
-              <p className="text-center text-[11px] text-amber-400">
+              <p className="text-center text-[11px] text-aether-warning">
                 {t('chat.authRejected')
                   .replace('{nombre}', selected.name)
                   .replace('{codigo}', m[1])}
@@ -811,12 +811,12 @@ const openSettings = useUiStore((s) => s.openSettings)
                   openSettings('providers')
                   selectProvider(selected.id)
                 }}
-                className="rounded border border-aether-border px-2 py-0.5 text-[11px] text-aether-text-dim hover:bg-white/5"
+                className="rounded border border-aether-border px-2 py-0.5 text-[11px] text-aether-text-dim hover:bg-aether-hover"
               >
                 {t('chat.openSettings')}
               </button>
               {selected.id === 'moonshot' && (
-                <p className="text-center text-[11px] text-amber-400">
+                <p className="text-center text-[11px] text-aether-warning">
                   {t('chat.moonshotChinaHint')}
                 </p>
               )}
@@ -830,14 +830,14 @@ const openSettings = useUiStore((s) => s.openSettings)
       <div className="relative border-t border-aether-border p-2">
         {/* Lote C: insignia de permisos automáticos activos con revocación */}
         {hasAutoPerms && (
-          <div className="mb-1.5 flex items-center gap-1.5 rounded-md border border-violet-500/30 bg-violet-500/[0.06] px-2 py-1 text-[10px] text-violet-300">
+          <div className="mb-1.5 flex items-center gap-1.5 rounded-md border border-violet-500/30 bg-violet-500/[0.06] px-2 py-1 text-[10px] text-aether-accent-soft">
             <span>⚡ {t('perm.autoActive')}</span>
             {autoPerms?.write === 'allow' && <span className="rounded-full bg-violet-500/15 px-1.5">{t('perm.write')}</span>}
             {autoPerms?.execute === 'safe' && <span className="rounded-full bg-violet-500/15 px-1.5">{t('perm.execute')}</span>}
             <button
               title={t('perm.revoke')}
               onClick={() => rootPath && revokePermissions(rootPath)}
-              className="ml-auto rounded px-1 text-violet-400/70 hover:text-violet-300"
+              className="ml-auto rounded px-1 text-aether-accent-soft/70 hover:text-aether-accent-soft"
             >
               ✕
             </button>
@@ -846,7 +846,7 @@ const openSettings = useUiStore((s) => s.openSettings)
         {/* C1: confirmación de acciones destructivas — detalle completo ANTES de aprobar */}
         {pendingApproval && (
           <div className="mb-1.5 rounded-lg border border-amber-500/40 bg-amber-500/[0.06] p-2.5 backdrop-blur-xl">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-400">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-aether-warning">
               ⚠ {t('chat.confirmRequired')} -{' '}
               {pendingApproval.kind === 'write_file'
                 ? t('chat.approvalWrite')
@@ -893,14 +893,14 @@ const openSettings = useUiStore((s) => s.openSettings)
                     if (rootPath) setPermissions(rootPath, { write: 'allow' })
                     resolveApproval(true)
                   }}
-                  className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-[12px] font-medium text-emerald-400 transition-colors hover:bg-emerald-500/20"
+                  className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-[12px] font-medium text-aether-success transition-colors hover:bg-emerald-500/20"
                 >
                   ✓ {t('chat.approveAllowWorkspace')}
                 </button>
               )}
               <button
                 onClick={() => resolveApproval(false)}
-                className="rounded border border-red-500/40 px-3 py-1 text-[12px] font-medium text-red-400 transition-colors hover:bg-red-500/10"
+                className="rounded border border-red-500/40 px-3 py-1 text-[12px] font-medium text-aether-danger transition-colors hover:bg-red-500/10"
               >
                 ✕ {t('chat.deny')}
               </button>
@@ -1027,8 +1027,8 @@ const openSettings = useUiStore((s) => s.openSettings)
                 onMouseEnter={() => setSlashIndex(i)}
                 className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[12px] ${
                   i === slashIndex
-                    ? 'bg-aether-accent/20 text-white'
-                    : 'text-aether-text hover:bg-white/5'
+                    ? 'bg-aether-accent/20 text-aether-text-strong'
+                    : 'text-aether-text hover:bg-aether-hover'
                 }`}
               >
                 <span
@@ -1066,8 +1066,8 @@ const openSettings = useUiStore((s) => s.openSettings)
                 onMouseEnter={() => setSkillIndex(i)}
                 className={`flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[12px] ${
                   i === skillIndex
-                    ? 'bg-aether-accent/20 text-white'
-                    : 'text-aether-text hover:bg-white/5'
+                    ? 'bg-aether-accent/20 text-aether-text-strong'
+                    : 'text-aether-text hover:bg-aether-hover'
                 }`}
               >
                 <span className="truncate">🧩 @{entry.name}</span>
@@ -1092,8 +1092,8 @@ const openSettings = useUiStore((s) => s.openSettings)
                 onMouseEnter={() => setMentionIndex(i)}
                 className={`flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[12px] ${
                   i === mentionIndex
-                    ? 'bg-aether-accent/20 text-white'
-                    : 'text-aether-text hover:bg-white/5'
+                    ? 'bg-aether-accent/20 text-aether-text-strong'
+                    : 'text-aether-text hover:bg-aether-hover'
                 }`}
               >
                 <span className="truncate">
@@ -1136,7 +1136,7 @@ const openSettings = useUiStore((s) => s.openSettings)
                 if (chat.streaming) chat.cancelStream()
                 useAgentStore.getState().stopAgent()
               }}
-              className="rounded border border-red-500/40 px-3 py-2 text-[13px] font-medium text-red-400 hover:bg-red-500/10"
+              className="rounded border border-red-500/40 px-3 py-2 text-[13px] font-medium text-aether-danger hover:bg-red-500/10"
             >
               ■
             </button>
@@ -1215,9 +1215,9 @@ function AskUserCard({
   return (
     <div className="mb-1.5 rounded-lg border border-sky-500/40 bg-sky-500/[0.06] p-2.5 backdrop-blur-xl">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-[11px] font-semibold text-sky-400">❓ {t('chat.askUserTitle')}</p>
+        <p className="text-[11px] font-semibold text-aether-info">❓ {t('chat.askUserTitle')}</p>
         {multi && (
-          <span className="rounded border border-sky-500/40 px-1.5 py-0.5 font-mono text-[10px] text-sky-400">
+          <span className="rounded border border-sky-500/40 px-1.5 py-0.5 font-mono text-[10px] text-aether-info">
             {safeStep + 1} / {total}
           </span>
         )}
@@ -1233,7 +1233,7 @@ function AskUserCard({
               onClick={() => setAnswerAt(safeStep, opt)}
               className={`rounded border px-2.5 py-1.5 text-left text-[12px] transition-colors ${
                 answers[safeStep] === opt
-                  ? 'border-aether-accent bg-aether-accent/10 text-white'
+                  ? 'border-aether-accent bg-aether-accent/10 text-aether-text-strong'
                   : 'border-aether-border bg-aether-bg text-aether-text hover:border-aether-accent'
               }`}
             >

@@ -195,8 +195,8 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
         title={node.path}
         className={`group flex h-[24px] w-full items-center gap-1 pr-2 text-left text-[13px] transition-colors ${
           isActive
-            ? 'border-l-2 border-aether-accent bg-white/[0.06] text-white'
-            : 'border-l-2 border-transparent text-aether-text hover:bg-white/[0.04]'
+            ? 'border-l-2 border-aether-accent bg-aether-hover text-aether-text-strong'
+            : 'border-l-2 border-transparent text-aether-text hover:bg-aether-hover'
         }`}
       >
         <span
@@ -218,7 +218,7 @@ export function FileTreeNode({ node, depth }: { node: FileNode; depth: number })
         <div className="relative">
           {/* Indent guide estilo VS Code */}
           <div
-            className="pointer-events-none absolute top-0 bottom-0 w-px bg-white/[0.06]"
+            className="pointer-events-none absolute top-0 bottom-0 w-px bg-aether-hover"
             style={{ left: `${depth * 14 + 13}px` }}
           />
           {node.children?.map((child) => (
@@ -315,7 +315,7 @@ function RenameInput({ node, depth, rootPath }: { node: FileNode; depth: number;
         }}
         className="w-full rounded border border-aether-accent bg-aether-bg px-1.5 py-0.5 text-[13px] text-aether-text outline-none"
       />
-      {error && <p className="mt-0.5 text-[10px] text-red-400">{error}</p>}
+      {error && <p className="mt-0.5 text-[10px] text-aether-danger">{error}</p>}
     </div>
   )
 }

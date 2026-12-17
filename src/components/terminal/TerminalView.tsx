@@ -13,6 +13,8 @@ import {
 } from '@/stores/terminalStore'
 import type { TerminalEntry } from '@/stores/terminalStore'
 import { useT } from '@/lib/i18n'
+import { xtermThemeFor } from '@/lib/appearance'
+import { useUiStore } from '@/stores/uiStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 
 // Terminal integrada (Fase 4.4): xterm.js conectado a un PTY nativo en Rust.
@@ -66,13 +68,9 @@ export function TerminalView({
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
+    // v0.7.1: paleta según el tema activo de la app (oscuro/claro)
     const term = new Terminal({
-      theme: {
-        background: '#16161d',
-        foreground: '#d4d4d8',
-        cursor: '#a78bfa',
-        selectionBackground: '#a78bfa44',
-      },
+      theme: xtermThemeFor(useUiStore.getState().editorPrefs.theme),
       fontSize: 12,
       fontFamily: "'Cascadia Code', Consolas, monospace",
       cursorBlink: true,
@@ -117,7 +115,16 @@ export function TerminalView({
     const observer = new ResizeObserver(resizeHandler)
     observer.observe(container)
 
+    // v0.7.1: el cambio de tema (Ajustes → Apariencia) recalorea la paleta
+    // de TODAS las terminales montadas sin recrear la PTY
+    const unsubTheme = useUiStore.subscribe((state, prev) => {
+      if (state.editorPrefs.theme !== prev.editorPrefs.theme) {
+        term.options.theme = xtermThemeFor(state.editorPrefs.theme)
+      }
+    })
+
     return () => {
+      unsubTheme()
       if (rafHandle !== null) cancelAnimationFrame(rafHandle)
       observer.disconnect()
       term.dispose()
@@ -186,12 +193,12 @@ export function TerminalView({
         </div>
       )}
       {hasError && (
-        <div className="absolute inset-x-2 bottom-2 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-400">
+        <div className="absolute inset-x-2 bottom-2 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-aether-danger">
           <p className="min-w-0 break-words">{terminal.error}</p>
           <button
             title={t('term.restart')}
             onClick={() => useTerminalStore.getState().restart(terminal.key)}
-            className="mt-1 rounded border border-red-500/40 px-2 py-0.5 text-[10px] font-medium text-red-400 transition-colors hover:bg-red-500/10"
+            className="mt-1 rounded border border-red-500/40 px-2 py-0.5 text-[10px] font-medium text-aether-danger transition-colors hover:bg-red-500/10"
           >
             ↻ {t('term.restart')}
           </button>
@@ -204,8 +211,8 @@ export function TerminalView({
           onClick={() => useTerminalStore.getState().restart(terminal.key)}
           className={`absolute top-1 right-2 rounded px-1.5 py-0.5 text-[10px] transition-colors ${
             exited
-              ? 'bg-amber-500/15 text-amber-400 hover:bg-amber-500/25'
-              : 'bg-white/[0.06] text-aether-text-dim hover:bg-white/10 hover:text-aether-text'
+              ? 'bg-amber-500/15 text-aether-warning hover:bg-amber-500/25'
+              : 'bg-aether-hover text-aether-text-dim hover:bg-aether-hover-strong hover:text-aether-text'
           }`}
         >
           ↻ {t('term.restart')}

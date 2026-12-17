@@ -161,8 +161,8 @@ export function MenuBar() {
             onClick={() => setOpenMenu(openMenu === menu.id ? null : menu.id)}
             className={`rounded px-3 py-1 text-[13px] transition-colors ${
               openMenu === menu.id
-                ? 'bg-white/10 text-white'
-                : 'text-aether-text-dim hover:bg-white/5 hover:text-aether-text'
+                ? 'bg-aether-hover-strong text-aether-text-strong'
+                : 'text-aether-text-dim hover:bg-aether-hover hover:text-aether-text'
             }`}
           >
             {menu.label}
@@ -214,7 +214,7 @@ export function MenuBar() {
         className={`rounded px-2 py-1 text-[14px] transition-colors ${
           chatPanelVisible
             ? 'bg-aether-accent/15 text-aether-accent'
-            : 'text-aether-text-dim hover:bg-white/10 hover:text-aether-text'
+            : 'text-aether-text-dim hover:bg-aether-hover-strong hover:text-aether-text'
         }`}
       >
         💬
@@ -223,7 +223,7 @@ export function MenuBar() {
       <button
         title={t('menu.settings')}
         onClick={() => openSettings()}
-        className="rounded px-2 py-1 text-[14px] text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text"
+        className="rounded px-2 py-1 text-[14px] text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-text"
       >
         ⚙️
       </button>
@@ -233,7 +233,7 @@ export function MenuBar() {
         <button
           title={`Actualizar a v${availableUpdate.version}`}
           onClick={() => setOverlayOpen(true)}
-          className="mr-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-medium text-emerald-400 hover:bg-emerald-500/20"
+          className="mr-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-medium text-aether-success hover:bg-emerald-500/20"
         >
           ⬆ Actualizar
         </button>

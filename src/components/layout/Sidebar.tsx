@@ -172,14 +172,14 @@ export function Sidebar() {
             <button
               title={t('side.newFile')}
               onClick={onPlus}
-              className="rounded px-1.5 py-0.5 text-[12px] text-aether-text-dim hover:bg-white/10 hover:text-aether-text"
+              className="rounded px-1.5 py-0.5 text-[12px] text-aether-text-dim hover:bg-aether-hover-strong hover:text-aether-text"
             >
               ＋
             </button>
             <button
               title={t('side.refresh')}
               onClick={() => void refreshTree()}
-              className="rounded px-1.5 py-0.5 text-[12px] text-aether-text-dim hover:bg-white/10 hover:text-aether-text"
+              className="rounded px-1.5 py-0.5 text-[12px] text-aether-text-dim hover:bg-aether-hover-strong hover:text-aether-text"
             >
               ↻
             </button>
@@ -216,7 +216,7 @@ export function Sidebar() {
               className="group flex w-full items-center gap-1 px-3 py-1 text-left"
             >
               <span className="text-[9px] leading-none text-aether-text-dim transition-transform">▾</span>
-              <span className="min-w-0 flex-1 truncate text-[11px] font-semibold tracking-wide text-aether-text group-hover:text-white">
+              <span className="min-w-0 flex-1 truncate text-[11px] font-semibold tracking-wide text-aether-text group-hover:text-aether-text-strong">
                 {rootName ?? t('side.noFolder')}
               </span>
               <span className="shrink-0 text-[12px] opacity-0 transition-opacity group-hover:opacity-100" title={t('side.openFolder')}>
@@ -224,7 +224,7 @@ export function Sidebar() {
               </span>
             </button>
             {loading && <p className="px-3 py-1 text-[12px] text-aether-text-dim">{t('side.loading')}</p>}
-            {error && <p className="px-3 py-1 text-[11px] text-red-400">{error}</p>}
+            {error && <p className="px-3 py-1 text-[11px] text-aether-danger">{error}</p>}
             {creating && activeDir && (
               <div className="min-w-0 overflow-hidden px-3 py-1">
                 <p
@@ -245,7 +245,7 @@ export function Sidebar() {
                   className="min-w-0 w-full rounded border border-aether-accent bg-aether-bg px-2 py-1 text-[12px] text-aether-text outline-none placeholder:text-aether-text-dim"
                 />
                 {newError && (
-                  <p className="mt-1 text-[10px] text-red-400">{newError}</p>
+                  <p className="mt-1 text-[10px] text-aether-danger">{newError}</p>
                 )}
               </div>
             )}
@@ -255,7 +255,7 @@ export function Sidebar() {
               ))}
             </div>
             {dropStatus && (
-              <p className="mx-3 mt-1 rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-400">
+              <p className="mx-3 mt-1 rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] text-aether-success">
                 {dropStatus}
               </p>
             )}

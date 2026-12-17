@@ -234,7 +234,7 @@ export function SearchView() {
 
       {confirming && (
         <div className="mx-3 mt-2 rounded border border-amber-500/40 bg-amber-500/10 p-2.5">
-          <p className="text-[12px] leading-relaxed text-amber-300">
+          <p className="text-[12px] leading-relaxed text-aether-warning">
             {t('search.confirmReplaceBody').replace('{m}', String(selectedMatches)).replace('{n}', String(selected.size))}
           </p>
           <div className="mt-2 flex gap-2">
@@ -259,8 +259,8 @@ export function SearchView() {
         <p
           className={`mx-3 mt-2 rounded border px-2 py-1 text-[11px] ${
             status.kind === 'ok'
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-              : 'border-red-500/40 bg-red-500/10 text-red-400'
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-aether-success'
+              : 'border-red-500/40 bg-red-500/10 text-aether-danger'
           }`}
         >
           {status.message}
@@ -300,7 +300,7 @@ export function SearchView() {
                     <span className="w-10 shrink-0 select-none text-right">{m.lineNumber}:</span>
                     <span className="truncate">
                       {m.text.slice(0, Math.max(0, m.column - 1))}
-                      <span className="bg-aether-accent/30 text-white">{m.text.slice(m.column - 1, m.column - 1 + m.length)}</span>
+                      <span className="bg-aether-accent/30 text-aether-text-strong">{m.text.slice(m.column - 1, m.column - 1 + m.length)}</span>
                       {m.text.slice(m.column - 1 + m.length)}
                     </span>
                   </div>

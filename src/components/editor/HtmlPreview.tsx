@@ -41,7 +41,7 @@ export function HtmlPreview({ content }: HtmlPreviewProps) {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {error && (
-        <div className="p-3 bg-red-500/10 border border-red-500/40 text-red-400 text-[12px]">
+        <div className="p-3 bg-red-500/10 border border-red-500/40 text-aether-danger text-[12px]">
           {error}
         </div>
       )}
