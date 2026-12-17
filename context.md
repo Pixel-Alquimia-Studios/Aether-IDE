@@ -1,6 +1,6 @@
 # Contexto del Proyecto — Aether IDE
 
-> Referencia rápida para humanos y agentes de IA. **Última actualización: v0.6.1.**
+> Referencia rápida para humanos y agentes de IA. **Última actualización: v0.7.1.**
 
 ---
 
@@ -15,7 +15,7 @@ las API keys viven en el **keychain del SO** (Credential Manager / Keychain), nu
 archivos planos.
 
 - **Autor:** MBX — Pixel Alquimia Studios
-- **Versión actual:** `0.6.1` (única fuente: `src-tauri/tauri.conf.json`; `package.json`
+- **Versión actual:** `0.7.1` (única fuente: `src-tauri/tauri.conf.json`; `package.json`
   y `Cargo.toml` se bump-ean junto a ella)
 - **Licencia:** Apache 2.0
 - **Idiomas de la UI:** Español, Inglés, Português (Brasil) — paridad forzada por
