@@ -136,7 +136,7 @@ pub fn run() {
                     let rt = tokio::runtime::Handle::current();
                     rt.block_on(async {
                         let mut state = tt.lock().unwrap();
-                        state.close().await;
+                        let _ = state.close().await;
                     });
                 }
             }

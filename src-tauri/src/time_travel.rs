@@ -217,7 +217,7 @@ pub fn cmd_save_checkpoint(
     };
     let rt = tokio::runtime::Handle::current();
     rt.block_on(async {
-        let mut state = tt.lock().unwrap();
+        let state = tt.lock().unwrap();
         state.save_checkpoint(&cp).await
     })
 }
@@ -239,7 +239,7 @@ pub fn cmd_delete_checkpoint(turn_id: String) -> Result<(), String> {
     let tt = TIME_TRAVEL_STATE.get().ok_or("Time Travel no inicializado")?;
     let rt = tokio::runtime::Handle::current();
     rt.block_on(async {
-        let mut state = tt.lock().unwrap();
+        let state = tt.lock().unwrap();
         state.delete_checkpoints_for_turn(&turn_id).await
     })
 }
