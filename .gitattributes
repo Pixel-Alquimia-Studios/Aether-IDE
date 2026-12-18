@@ -3,5 +3,9 @@
 Packages-downloadable/packages/index.json -text
 Packages-downloadable/packages/index.json.minisig -text
 
+# latest.json del actualizador (espejo de releases): byte-exacto como se
+# publicó — un CRLF lo haría diferir del asset original del release
+downloads/**/latest.json -text
+
 # Zips: binarios puros
 Packages-downloadable/packages/*.zip binary
