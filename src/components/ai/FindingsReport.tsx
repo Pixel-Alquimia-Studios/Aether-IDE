@@ -7,7 +7,7 @@ const SEVERITY_STYLES: Record<
   { badge: string; border: string; glow: string; label: string }
 > = {
   critical: {
-    badge: 'bg-red-500/20 text-red-400 border-red-500/40',
+    badge: 'bg-red-500/20 text-aether-danger border-red-500/40',
     border: 'border-l-red-500',
     glow: 'shadow-[inset_3px_0_6px_-2px_rgba(239,68,68,0.4)]',
     label: 'CRITICAL',
@@ -25,7 +25,7 @@ const SEVERITY_STYLES: Record<
     label: 'MEDIUM',
   },
   low: {
-    badge: 'bg-sky-500/20 text-sky-400 border-sky-500/40',
+    badge: 'bg-sky-500/20 text-aether-info border-sky-500/40',
     border: 'border-l-sky-500',
     glow: 'shadow-[inset_3px_0_6px_-2px_rgba(14,165,233,0.4)]',
     label: 'LOW',
@@ -66,7 +66,7 @@ export function FindingsReport({
         </span>
         {/* Sin lecturas: aviso EN VEZ del recuento de severidades */}
         {unverified ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">
+          <span className="inline-flex items-center gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-aether-warning">
             ⚠ {t('findings.unverified')}
           </span>
         ) : (
@@ -81,7 +81,7 @@ export function FindingsReport({
         )}
         {/* Parcial solo si leyó MENOS del total; completo → línea neutra */}
         {partial && partial.read < partial.total && (
-          <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-400">
+          <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-aether-info">
             {t('findings.partial').replace('{read}', String(partial.read)).replace('{total}', String(partial.total))}
           </span>
         )}

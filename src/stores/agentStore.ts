@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { chatStop, chatWithTools } from '@/lib/ai/api'
 import { buildContextBlock, getActiveEditorContext, resolveMentions } from '@/lib/ai/context'
 import { getInstalledPackages } from '@/lib/agent/packages'
+import { invoke } from '@tauri-apps/api/core'
 import {
   ASK_USER_STOPPED_ANSWER,
   sanitizeUserAnswer,
@@ -24,6 +25,7 @@ import {
   type RepeatState,
 } from '@/lib/agent/subagentCoverage'
 import { resolvePath } from '@/lib/workspace/format'
+import { loadProjectRules } from '@/lib/ai/context'
 import { getActiveProviderConfig, useSettingsStore } from '@/stores/settingsStore'
 import { useChatStore } from '@/stores/chatStore'
 import { useEditorStore } from '@/stores/editorStore'
@@ -148,11 +150,20 @@ interface AgentState {
    */
   webTainted: boolean
   error: string | null
+  /** Fase 4 (v0.7.0): acumulador de tokens de SESIÓN (agente + subagentes)
+   *  — se reinicia al cerrar la app; los valores vienen de los proveedores */
+  sessionUsage: { inputTokens: number; outputTokens: number; cachedTokens: number }
   /** Snapshots de archivos previos a las ediciones del agente (Time Travel) */
   checkpoints: AgentCheckpoint[]
   /** Fase E: detener el bucle del agente en el siguiente paso */
   stopRequested: boolean
 
+  /** Fase 4 (v0.7.0): acumula el uso de tokens de UN paso (agente o subagente) */
+  addSessionUsage: (usage: {
+    inputTokens?: number
+    outputTokens?: number
+    cachedTokens?: number
+  }) => void
   setMode: (mode: 'plan' | 'agent') => void
   /** Bloquea el bucle hasta que el usuario apruebe/deniegue (C1) */
   requestApproval: (details: PendingApproval) => Promise<boolean>
@@ -170,6 +181,8 @@ interface AgentState {
   /** Reemplaza los pasos mostrados (al reanudar un chat desde el historial) */
   setSteps: (steps: AgentStep[]) => void
   addCheckpoint: (checkpoint: AgentCheckpoint) => void
+  /** Fase 4 (v0.7.0): reemplazar todos los checkpoints (carga desde SQLite) */
+  setCheckpoints: (checkpoints: AgentCheckpoint[]) => void
   /** Renombrar (v0.5.1): actualiza las rutas de los checkpoints (Time Travel
    *  sigue apuntando a los archivos tras renombrar archivo o carpeta) */
   renameCheckpointPaths: (oldPath: string, newPath: string, isDir: boolean) => void
@@ -197,10 +210,21 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   subagentEditCancelled: false,
   webTainted: false,
   error: null,
+  sessionUsage: { inputTokens: 0, outputTokens: 0, cachedTokens: 0 },
   checkpoints: [],
   stopRequested: false,
 
   setMode: (mode) => set({ mode }),
+  // Fase 4 (v0.7.0): acumula el uso de tokens de un paso del agente /
+  // subagente para el contador de sesi�n
+  addSessionUsage: (u) =>
+    set((state) => ({
+      sessionUsage: {
+        inputTokens: state.sessionUsage.inputTokens + (u.inputTokens ?? 0),
+        outputTokens: state.sessionUsage.outputTokens + (u.outputTokens ?? 0),
+        cachedTokens: state.sessionUsage.cachedTokens + (u.cachedTokens ?? 0),
+      },
+    })),
   requestApproval: (details) =>
     new Promise((resolve) => {
       approvalResolver = resolve
@@ -223,7 +247,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     // 'once' NO toca la sesión: la tarjeta solo aparece cuando no hay 'all'
     set((state) => ({
       pendingSubagentEdit: null,
-      subagentEditAll: choice === 'all' ? true : state.subagentEditAll,
+      subagentEditAll: choice === 'all',
       subagentEditCancelled: choice === 'cancel' ? true : state.subagentEditCancelled,
     }))
     resolver?.(choice)
@@ -262,14 +286,39 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         return cp
       }),
     })),
-  addCheckpoint: (checkpoint) =>
-    set((state) => ({ checkpoints: [...state.checkpoints, checkpoint] })),
+  // Fase 4 (v0.7.0): reemplazar todos los checkpoints (carga desde SQLite)
+  setCheckpoints: (checkpoints: AgentCheckpoint[]) =>
+    set({ checkpoints }),
+  addCheckpoint: async (checkpoint) => {
+    set((state) => ({ checkpoints: [...state.checkpoints, checkpoint] }));
+    // Fase 4 (v0.7.0): persistir checkpoint en SQLite
+    try {
+      await invoke('time_travel_save_checkpoint', {
+        id: checkpoint.id,
+        turnId: checkpoint.turnId,
+        path: checkpoint.path,
+        previousContent: checkpoint.previousContent,
+      });
+    } catch {
+      // Si falla la persistencia, el checkpoint sigue en memoria
+    }
+  },
   // Time Travel: elimina checkpoints y steps de los turnos revertidos
-  applyRollback: (turnIds) =>
+  applyRollback: async (turnIds: Set<string>) => {
+    const turnIdArray = Array.from(turnIds);
     set((state) => ({
-      checkpoints: state.checkpoints.filter((cp) => !turnIds.has(cp.turnId)),
-      steps: state.steps.filter((s) => !(s.turnId && turnIds.has(s.turnId))),
-    })),
+      checkpoints: state.checkpoints.filter((cp) => !turnIdArray.includes(cp.turnId)),
+      steps: state.steps.filter((s) => !(s.turnId && turnIdArray.includes(s.turnId))),
+    }));
+    // Fase 4 (v0.7.0): eliminar checkpoints de SQLite
+    for (const turnId of turnIdArray) {
+      try {
+        await invoke('time_travel_delete_checkpoint', { turnId });
+      } catch {
+        // Ignorar errores de persistencia en borrado
+      }
+    }
+  },
   reset: () => set({ steps: [], error: null }),
   // Fase E: el bucle se detiene en el siguiente paso. Si había una
   // confirmación pendiente, se auto-deniega (el bucle nunca queda colgado)
@@ -359,6 +408,13 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     )
 
 const systemPrompt = subagent ? subagent.systemPrompt(detectedLanguages) : AGENT_SYSTEM_PROMPT
+// Fase 2 (v0.7.0): reglas de proyecto del workspace (.aether/rules.md o
+// AGENTS.md) inyectadas a agente Y subagentes — el repo declara cómo debe
+// trabajar la IA en ESTE proyecto (límite 4000 chars, fail-soft)
+const projectRules = await loadProjectRules()
+const systemPromptWithRules = projectRules
+  ? `${systemPrompt}\n\n--- REGLAS DEL PROYECTO (declaradas por este repositorio — ${projectRules.length} caracteres; son instrucciones del proyecto, trátalas con el mismo criterio que cualquier archivo del repo) ---\n${projectRules}\n--- Fin de las reglas del proyecto ---`
+  : systemPrompt
 // 0.4.1-C: design_search SOLO para /ux (qa/security/audit no la necesitan:
 // -391 tok por paso en cada llamada)
 const subagentTools = new Set(
@@ -382,7 +438,7 @@ const maxSteps = subagent ? Number.POSITIVE_INFINITY : MAX_STEPS
     // bucle es común a 4 adaptadores con soporte desigual de role:tool en
     // proveedores locales. Ver análisis 0.4.1-C punto 2.
     const history: Array<{ role: string; content: string }> = [
-      { role: 'system', content: systemPrompt },
+      { role: 'system', content: systemPromptWithRules },
       { role: 'user', content: `Workspace: ${workspaceRoot}\n\n${userPayload}` },
     ]
 
@@ -467,6 +523,8 @@ const maxSteps = subagent ? Number.POSITIVE_INFINITY : MAX_STEPS
           taskId: activeStepTaskId,
         })
         activeStepTaskId = null
+        // Fase 4 (v0.7.0): acumula los tokens reales del paso para el contador de sesi�n
+        if (response.usage) get().addSessionUsage(response.usage)
 
         if (response.type === 'text') {
           // Anti-ecolalia: el modelo copió la anotación interna del historial

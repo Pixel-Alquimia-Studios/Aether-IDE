@@ -397,10 +397,17 @@ impl Provider for OpenAiCompatibleProvider {
             })
             .unwrap_or_default();
 
+        // v0.7.0: tokens reales del paso (deuda v0.3.x — subagentes sin métricas)
+        let usage = Some(crate::ai::UsageInfo {
+            input_tokens: value["usage"]["prompt_tokens"].as_u64(),
+            output_tokens: value["usage"]["completion_tokens"].as_u64(),
+            cached_tokens: value["usage"]["prompt_tokens_details"]["cached_tokens"].as_u64(),
+        });
+
         if calls.is_empty() {
-            Ok(ToolResponse::Text { text: message })
+            Ok(ToolResponse::Text { text: message, usage })
         } else {
-            Ok(ToolResponse::ToolCalls { message, calls })
+            Ok(ToolResponse::ToolCalls { message, calls, usage })
         }
     }
 }

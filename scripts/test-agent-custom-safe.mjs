@@ -29,6 +29,8 @@ const ALLOWED_AGENT_COMMANDS = new Set([
   // v0.6.0 (Fase 1): borrado contenido al workspace (delete_file en Rust
   // prohíbe la raíz y canonicaliza contra el workspace del backend)
   'delete_file',
+  // v0.7.0 (Fase 3): diagnostics del LSP (solo lectura del store global)
+  'lsp_diagnostics',
   'execute_command',
   // v0.5.0 (Paso 5): herramientas web de SOLO LECTURA - Rust las valida
   // (allowlist, blocklist de IPs, MIME) y jamás tocan keys ni la URL custom
@@ -70,7 +72,7 @@ for (const f of agentFiles) {
 //    no resuelve, así que no se importa directamente)
 const toolNames = [...toolsSrc.matchAll(/^\s+name: '([a-z_]+)',$/gm)].map((m) => m[1]).sort()
 check(
-  'AGENT_TOOLS = 12 tools (FS/comandos + delete + ask_user + web + skills lazy)',
+  'AGENT_TOOLS = 13 tools (+ get_diagnostics, v0.7.0)',
   JSON.stringify(toolNames) ===
     JSON.stringify([
       'ask_user',
@@ -78,6 +80,7 @@ check(
       'design_search',
       'execute_command',
       'fetch_url',
+      'get_diagnostics',
       'list_directory',
       'read_file',
       'read_skill',

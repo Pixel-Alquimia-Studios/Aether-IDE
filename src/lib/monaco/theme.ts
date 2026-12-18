@@ -1,7 +1,7 @@
 import type * as Monaco from 'monaco-editor'
 
 // Tema "Aether Night" — paleta propia, más contraste que VS Code Dark+
-export function defineAetherTheme(monaco: typeof Monaco): void {
+function defineAetherDarkTheme(monaco: typeof Monaco): void {
   monaco.editor.defineTheme('aether-dark', {
     base: 'vs-dark',
     inherit: true,
@@ -56,4 +56,72 @@ export function defineAetherTheme(monaco: typeof Monaco): void {
       'editorGhostText.foreground': '#7c7e92',
     },
   })
+}
+
+// Tema "Aether Day" (v0.7.1) — claro de marca: mismo espíritu que aether-dark
+// (keyword violeta, función azul, comentario gris itálico) con tonos
+// oscurecidos para contraste sobre fondo claro. Base 'vs'.
+function defineAetherLightTheme(monaco: typeof Monaco): void {
+  monaco.editor.defineTheme('aether-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '6a6d85', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '7c3aed', fontStyle: 'bold' },
+      { token: 'keyword.control', foreground: '7c3aed' },
+      { token: 'string', foreground: '0a7d32' },
+      { token: 'string.escape', foreground: 'b45309' },
+      { token: 'number', foreground: 'b45309' },
+      { token: 'regexp', foreground: '0369a1' },
+      { token: 'type', foreground: '0e7490' },
+      { token: 'type.identifier', foreground: '0e7490' },
+      { token: 'function', foreground: '1d4ed8' },
+      { token: 'variable', foreground: '1d1e28' },
+      { token: 'variable.predefined', foreground: 'dc2626' },
+      { token: 'operator', foreground: '0369a1' },
+      { token: 'tag', foreground: '7c3aed' },
+      { token: 'attribute.name', foreground: '1d4ed8' },
+      { token: 'attribute.value', foreground: '0a7d32' },
+      { token: 'delimiter', foreground: '475569' },
+      { token: 'annotation', foreground: 'b45309' },
+    ],
+    colors: {
+      'editor.background': '#f7f7fb',
+      'editor.foreground': '#1d1e28',
+      'editorLineNumber.foreground': '#9a9cb0',
+      'editorLineNumber.activeForeground': '#7c3aed',
+      'editorCursor.foreground': '#7c3aed',
+      'editor.selectionBackground': '#7c3aed40',
+      'editor.inactiveSelectionBackground': '#7c3aed22',
+      'editor.lineHighlightBackground': '#ece9f880',
+      'editor.lineHighlightBorder': '#00000000',
+      'editorIndentGuide.background1': '#e3e4ee',
+      'editorIndentGuide.activeBackground1': '#c9cbd8',
+      'editorWidget.background': '#ffffff',
+      'editorWidget.border': '#d8d9e4',
+      'editorSuggestWidget.background': '#ffffff',
+      'editorSuggestWidget.border': '#d8d9e4',
+      'editorSuggestWidget.selectedBackground': '#7c3aed33',
+      'editorHoverWidget.background': '#ffffff',
+      'editorHoverWidget.border': '#d8d9e4',
+      'editorBracketMatch.background': '#7c3aed33',
+      'editorBracketMatch.border': '#7c3aed88',
+      'editorGutter.background': '#f7f7fb',
+      'editorError.foreground': '#dc2626',
+      'editorWarning.foreground': '#b45309',
+      'scrollbarSlider.background': '#c9cbd8aa',
+      'scrollbarSlider.hoverBackground': '#b9bbc9aa',
+      'scrollbarSlider.activeBackground': '#a9abbd9a',
+      'editorOverviewRuler.border': '#00000000',
+      'editorGhostText.foreground': '#8a8ca0',
+    },
+  })
+}
+
+// Registra AMBOS temas al configurar Monaco — el selector de Apariencia
+// cambia entre ellos con monaco.editor.setTheme (vía prop `theme` del
+// <Editor /> de React, que reacciona al cambio).
+export function defineAetherThemes(monaco: typeof Monaco): void {
+  defineAetherDarkTheme(monaco)
+  defineAetherLightTheme(monaco)
 }

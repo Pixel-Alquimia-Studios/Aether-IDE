@@ -12,6 +12,8 @@ import { SettingsView } from '@/components/settings/SettingsView'
 import { TerminalView } from '@/components/terminal/TerminalView'
 import { TerminalSidebar } from '@/components/terminal/TerminalSidebar'
 import { useTerminalStore } from '@/stores/terminalStore'
+import { useLspEvents } from '@/hooks/useLsp'
+import { useLspStore } from '@/stores/lspStore'
 import { MenuBar } from '@/components/layout/MenuBar'
 import { termsAccepted } from '@/lib/terms'
 import { TermsDialog } from '@/components/settings/TermsDialog'
@@ -25,6 +27,7 @@ import { useWorkspaceEvents } from '@/hooks/useWorkspaceEvents'
 import { useEditorStore } from '@/stores/editorStore'
 import { useAgentStore } from '@/stores/agentStore'
 import { useChatStore } from '@/stores/chatStore'
+import type { TimeTravelCheckpoint } from '@/types/agent'
 import { useGitStore } from '@/stores/gitStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useUpdaterStore } from '@/stores/updaterStore'
@@ -55,6 +58,7 @@ export default function App() {
   const setOverlayOpen = useUpdaterStore((s) => s.setOverlayOpen)
   useKeyboardShortcuts()
   useSession()
+  useLspEvents()
 
   // Parte 3 (v0.4.0): primer hito + mostrar la ventana al primer commit de
   // React - la ventana nace oculta y aquí ya hay UI pintada (sin flash blanco)
@@ -69,6 +73,12 @@ export default function App() {
     // Lote G: home real del usuario para el fail-closed de permisos del agente
     void invoke<string>('user_home_dir')
       .then((home) => setHomeDir(home))
+      .catch(() => undefined)
+    // Fase 4 (v0.7.0): cargar checkpoints de Time Travel desde SQLite
+    void invoke<TimeTravelCheckpoint[]>('time_travel_load_checkpoints')
+      .then((checkpoints) => {
+        useAgentStore.getState().setCheckpoints(checkpoints)
+      })
       .catch(() => undefined)
   }, [])
 
@@ -99,6 +109,9 @@ export default function App() {
       // cualquier confirmación pendiente (C1).
       chat.cancelStream()
       useAgentStore.getState().stopAgent()
+      // LSP (Fase 3): los servidores están atados al workspace — fuera
+      void invoke('lsp_stop_all').catch(() => undefined)
+      useLspStore.getState().clearAll()
       void chat
         .persistActive()
         .then(() => {
@@ -156,12 +169,12 @@ export default function App() {
       {/* B-16 (v0.6.0): la sesión anterior estaba corrupta y fue cuarentenada
           (session.json.corrupt) — feedback visible, arranque con defaults */}
       {sessionQuarantined && (
-        <div className="flex items-center justify-between gap-2 border-b border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[12px] text-amber-400">
+        <div className="flex items-center justify-between gap-2 border-b border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[12px] text-aether-warning">
           <span>⚠ {t('session.quarantined')}</span>
           <button
             title={t('session.quarantineDismiss')}
             onClick={() => useUiStore.setState({ sessionQuarantined: false })}
-            className="rounded px-1.5 text-amber-400 hover:bg-amber-500/20"
+            className="rounded px-1.5 text-aether-warning hover:bg-amber-500/20"
           >
             ✕
           </button>
@@ -197,7 +210,7 @@ export default function App() {
           <button
             title="Cerrar panel"
             onClick={() => togglePanel()}
-            className="rounded px-1.5 text-aether-text-dim hover:bg-white/10"
+            className="rounded px-1.5 text-aether-text-dim hover:bg-aether-hover-strong"
           >
             ✕
           </button>

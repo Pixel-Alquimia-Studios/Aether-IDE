@@ -4,9 +4,14 @@ mod commands;
 mod commands_ai;
 mod commands_packages;
 mod feedback;
+mod lsp;
 mod pty;
 mod secrets;
+mod text_encoding;
+mod time_travel;
 mod web;
+
+
 
 use tauri::Manager;
 
@@ -26,6 +31,16 @@ pub fn run() {
             commands::read_file_base64,
             commands::read_file_range,
             commands::file_exists,
+            commands::search_workspace,
+            commands::replace_in_file,
+            commands::move_path_in,
+            commands::copy_into_workspace,
+            lsp::lsp_start,
+            lsp::lsp_did_open,
+            lsp::lsp_did_change,
+            lsp::lsp_did_close,
+            lsp::lsp_diagnostics,
+            lsp::lsp_stop_all,
             commands::write_file,
             commands::write_file_user,
             commands::read_dir,
@@ -35,6 +50,10 @@ pub fn run() {
             commands::save_session,
             commands::search_files,
             commands::execute_command,
+            time_travel::cmd_save_checkpoint,
+            time_travel::cmd_load_checkpoints,
+            time_travel::cmd_delete_checkpoint,
+            time_travel::cmd_set_retention,
             commands::git_status,
             commands::git_diff_lines,
             commands::git_stage,
@@ -87,6 +106,16 @@ pub fn run() {
         // falla de arranque nunca deja la app sin ventana visible. show() es
         // idempotente, así que el orden respecto al frontend da igual.
         .setup(|app| {
+            // Inicializar Time Travel SQLite (v0.7.0, Fase 4)
+            let db_path = app
+                .path()
+                .app_data_dir()
+                .map(|p| p.join("time_travel.db"))
+                .unwrap_or_else(|_| std::path::PathBuf::from("time_travel.db"));
+            tauri::async_runtime::spawn(async move {
+                time_travel::init(&db_path, Some(1000)).await;
+            });
+
             if let Some(window) = app.get_webview_window("main") {
                 tauri::async_runtime::spawn(async move {
                     tokio::time::sleep(std::time::Duration::from_secs(3)).await;
@@ -99,9 +128,17 @@ pub fn run() {
         .expect("error mientras se ejecutaba Aether IDE")
         .run(|_app, event| {
             // M13 (v0.3.1): al cerrar la app, mata TODAS las shells de las
-            // terminales — sin procesos huérfanos
+            // terminales - sin procesos huérfanos
             if let tauri::RunEvent::Exit = event {
                 pty::kill_all_terminals();
+                // Fase 4 (v0.7.0): flush SQLite antes de salir
+                if let Some(tt) = time_travel::TIME_TRAVEL_STATE.get() {
+                    let rt = tokio::runtime::Handle::current();
+                    rt.block_on(async {
+                        let mut state = tt.lock().unwrap();
+                        let _ = state.close().await;
+                    });
+                }
             }
         });
 }

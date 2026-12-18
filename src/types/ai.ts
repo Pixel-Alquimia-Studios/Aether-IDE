@@ -63,6 +63,13 @@ export interface ToolCall {
   arguments: unknown
 }
 
+/** Uso de tokens de un paso del agente (v0.7.0 — deuda v0.3.x cerrada) */
+export interface LlmUsage {
+  inputTokens?: number
+  outputTokens?: number
+  cachedTokens?: number
+}
+
 export type ToolResponse =
-  | { type: 'text'; text: string }
-  | { type: 'toolCalls'; message: string; calls: ToolCall[] }
+  | { type: 'text'; text: string; usage?: LlmUsage | null }
+  | { type: 'toolCalls'; message: string; calls: ToolCall[]; usage?: LlmUsage | null }

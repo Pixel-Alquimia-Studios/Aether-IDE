@@ -38,6 +38,8 @@ function buildSession(): SessionData {
     // URL del proveedor personalizado (vive en providers tras loadProviders)
     customBaseUrl:
       useSettingsStore.getState().providers.find((p) => p.id === 'custom')?.baseUrl || null,
+    // v0.7.1: preferencias de apariencia/editor persistidas con la sesión
+    appearance: ui.editorPrefs,
   }
 }
 
@@ -96,6 +98,12 @@ export function useSession(): void {
       // los reloads de HMR ya no pierden el chat en curso
       if (session.autoSave) {
         useUiStore.setState({ autoSave: true })
+      }
+      // v0.7.1: preferencias de apariencia/editor. setEditorPrefs re-aplica
+      // la clase de tema en <html> (por si el bootstrap del localStorage
+      // difiere de la sesión, que es la fuente canónica)
+      if (session.appearance) {
+        useUiStore.getState().setEditorPrefs(session.appearance)
       }
       // Restaurar el MODO del panel (plan/agente). Sesiones antiguas usaban
       // 'chat' como alias de 'plan'

@@ -23,6 +23,13 @@ export function useKeyboardShortcuts(): void {
         ui.setPaletteOpen(!ui.paletteOpen)
         return
       }
+      // v0.7.0: Búsqueda y reemplazo global (abre la vista search y enfoca)
+      if (isCtrl(e) && e.shiftKey && key === 'f') {
+        e.preventDefault()
+        ui.setActiveView('search')
+        window.dispatchEvent(new CustomEvent('aether:focus-search'))
+        return
+      }
       if (isCtrl(e) && !e.shiftKey && key === 'b') {
         e.preventDefault()
         ui.toggleSidebar()

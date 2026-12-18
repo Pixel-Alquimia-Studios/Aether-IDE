@@ -3,8 +3,10 @@ import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
-import 'highlight.js/styles/github-dark.css'
 
+// v0.7.1: SIN import de highlight.js/styles/github-dark.css — fijaba colores
+// oscuros SIEMPRE (ilegible con el tema claro). La paleta hljs vive ahora en
+// index.css con variables por tema (.theme-light).
 import { useEditorStore } from '@/stores/editorStore'
 
 function reactNodeToText(node: unknown): string {
@@ -41,7 +43,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
                 <span className="text-[10px] uppercase tracking-wider text-aether-text-dim">{language}</span>
                 <button
                   onClick={() => useEditorStore.getState().insertAtCursor(reactNodeToText(children))}
-                  className="rounded px-1.5 py-0.5 text-[10px] text-aether-text-dim hover:bg-white/10 hover:text-aether-text"
+                  className="rounded px-1.5 py-0.5 text-[10px] text-aether-text-dim hover:bg-aether-hover-strong hover:text-aether-text"
                 >
                   ⇥ Insertar en Editor
                 </button>

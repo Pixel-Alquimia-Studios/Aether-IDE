@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+/* Tokens semánticos de Aether (v0.7.1): TODA la UI los consume — el tema
+   claro NO toca componentes, solo redefinie estas variables bajo .theme-light
+   (aplicada como clase en <html>). Los tokens nuevos cubren lo que antes
+   estaba hardcodeado: overlays modales, hovers, texto seleccionado y los
+   colores de estado (éxito/aviso/error/info) que en claro necesitan tonos
+   más oscuros para contraste. */
 @theme {
   --color-aether-bg: #16161d;
   --color-aether-surface: #1e1f28;
@@ -8,9 +14,57 @@
   --color-aether-text-dim: #7c7e92;
   --color-aether-accent: #a78bfa;
   --color-aether-accent-strong: #7c3aed;
+  /* Superficies sutiles: hover de filas/botones (0.05) y estados
+     activos/abiertos (0.10) — sustituyen a bg-white/[0.04..0.06] y /10 */
+  --color-aether-hover: rgb(255 255 255 / 0.05);
+  --color-aether-hover-strong: rgb(255 255 255 / 0.1);
+  /* Backdrops de modales (antes bg-black/50 y /70) */
+  --color-aether-overlay: rgb(8 8 14 / 0.55);
+  --color-aether-overlay-strong: rgb(8 8 14 / 0.72);
+  /* Texto sobre superficies seleccionadas (antes text-white sobre
+     bg-white/10 o tints accent — en claro exige tono oscuro) */
+  --color-aether-text-strong: #ffffff;
+  /* Colores de estado (antes text-red-400 / amber-300/400 / emerald-400 /
+     sky-400 / violet-300 — ilegibles sobre blanco en el tema claro) */
+  --color-aether-danger: #f87171;
+  --color-aether-warning: #fbbf24;
+  --color-aether-success: #34d399;
+  --color-aether-info: #38bdf8;
+  --color-aether-accent-soft: #c4b5fd;
 
   --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+}
+
+/* Paleta CLARA (v0.7.1): misma estructura de tokens. La clase la aplica
+   appearance.ts en <html> según uiStore.editorPrefs.theme. El acento pasa a
+   su variante fuerte (#7c3aed) para conservar contraste sobre blanco. */
+.theme-light {
+  --color-aether-bg: #f4f5fa;
+  --color-aether-surface: #ffffff;
+  --color-aether-border: #d8d9e4;
+  --color-aether-text: #1d1e28;
+  --color-aether-text-dim: #62647a;
+  --color-aether-accent: #7c3aed;
+  --color-aether-accent-strong: #6d28d9;
+  --color-aether-hover: rgb(22 22 29 / 0.06);
+  --color-aether-hover-strong: rgb(22 22 29 / 0.12);
+  --color-aether-overlay: rgb(60 62 88 / 0.35);
+  --color-aether-overlay-strong: rgb(60 62 88 / 0.5);
+  --color-aether-text-strong: #17181f;
+  --color-aether-danger: #dc2626;
+  --color-aether-warning: #b45309;
+  --color-aether-success: #047857;
+  --color-aether-info: #0369a1;
+  --color-aether-accent-soft: #6d28d9;
+}
+
+/* Controles nativos (selects, scrollbars del SO) coherentes con el tema */
+:root {
+  color-scheme: dark;
+}
+.theme-light {
+  color-scheme: light;
 }
 
 html,
@@ -47,15 +101,25 @@ textarea {
     opacity 120ms ease;
 }
 
+/* Gutter diff de Git: verdes/ámbar legibles en ambos temas (v0.7.1) */
+:root {
+  --gutter-added: #2ea043;
+  --gutter-modified: #e2c08d;
+}
+.theme-light {
+  --gutter-added: #1a7f37;
+  --gutter-modified: #b45309;
+}
+
 .git-gutter-added {
-  background: #2ea043;
+  background: var(--gutter-added);
   width: 4px !important;
   margin-left: 3px;
   border-radius: 2px;
 }
 
 .git-gutter-modified {
-  background: #e2c08d;
+  background: var(--gutter-modified);
   width: 4px !important;
   margin-left: 3px;
   border-radius: 2px;
@@ -70,13 +134,128 @@ textarea {
   background: transparent;
 }
 
+/* Scrollbar por tema (v0.7.1): blanco translúcido en oscuro, oscuro en claro */
+:root {
+  --aether-scrollbar: rgb(255 255 255 / 0.08);
+  --aether-scrollbar-hover: rgb(255 255 255 / 0.18);
+}
+.theme-light {
+  --aether-scrollbar: rgb(22 22 29 / 0.2);
+  --aether-scrollbar-hover: rgb(22 22 29 / 0.35);
+}
+
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--aether-scrollbar);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--aether-scrollbar-hover);
+}
+
+/* ===== Bloques de código de Markdown (highlight.js) — v0.7.1 =====
+   Paleta propia por tema en vez de importar github-dark.css (que fijaba
+   colores claros-sobre-oscuros SIEMPRE y quedaba ilegible en claro).
+   El <pre> de MarkdownRenderer aporta el fondo con bg-aether-bg. */
+:root {
+  --hljs-keyword: #c79bff;
+  --hljs-string: #a8d97a;
+  --hljs-number: #ff9e64;
+  --hljs-comment: #5d6078;
+  --hljs-function: #82aaff;
+  --hljs-attr: #82aaff;
+  --hljs-type: #4fd6e0;
+  --hljs-variable: #e0e0e8;
+  --hljs-escape: #e0af68;
+}
+.theme-light {
+  --hljs-keyword: #7c3aed;
+  --hljs-string: #0a7d32;
+  --hljs-number: #b45309;
+  --hljs-comment: #6a6d85;
+  --hljs-function: #1d4ed8;
+  --hljs-attr: #1d4ed8;
+  --hljs-type: #0e7490;
+  --hljs-variable: #1d1e28;
+  --hljs-escape: #b45309;
+}
+
+.hljs {
+  color: inherit;
+  background: transparent;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-tag,
+.hljs-name,
+.hljs-literal {
+  color: var(--hljs-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute {
+  color: var(--hljs-string);
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  color: var(--hljs-number);
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--hljs-comment);
+  font-style: italic;
+}
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-built_in,
+.hljs-function .hljs-title {
+  color: var(--hljs-function);
+}
+
+.hljs-attr,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-selector-attr,
+.hljs-selector-pseudo {
+  color: var(--hljs-attr);
+}
+
+.hljs-type,
+.hljs-title.class_,
+.hljs-class {
+  color: var(--hljs-type);
+}
+
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params {
+  color: var(--hljs-variable);
+}
+
+.hljs-meta,
+.hljs-doctag,
+.hljs-section {
+  color: var(--hljs-escape);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 600;
+}
+
+.hljs-deletion {
+  color: var(--color-aether-danger);
 }
 
 ::-webkit-scrollbar-corner {

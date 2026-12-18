@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 import { chatStream } from '@/lib/ai/api'
+import { monacoThemeFor } from '@/lib/appearance'
 import { getEditorInstance } from '@/lib/monaco/editorRef'
 import { useChatStore } from '@/stores/chatStore'
 import { getActiveProviderConfig } from '@/stores/settingsStore'
@@ -34,6 +35,8 @@ function stripFences(code: string): string {
 export function InlineEditWidget() {
   const setInlineEditOpen = useUiStore((s) => s.setInlineEditOpen)
   const thinkingLevel = useChatStore((s) => s.thinkingLevel)
+  // v0.7.1: el diff respeta el tema y el tamaño de fuente del editor principal
+  const editorPrefs = useUiStore((s) => s.editorPrefs)
 
   const [target] = useState<EditTarget | null>(() => {
     const editor = getEditorInstance()
@@ -122,7 +125,7 @@ export function InlineEditWidget() {
         </p>
         <button
           onClick={() => setInlineEditOpen(false)}
-          className="mt-2 rounded border border-aether-border px-3 py-1 text-[12px] text-aether-text-dim hover:bg-white/5"
+          className="mt-2 rounded border border-aether-border px-3 py-1 text-[12px] text-aether-text-dim hover:bg-aether-hover"
         >
           Cerrar
         </button>
@@ -156,7 +159,7 @@ export function InlineEditWidget() {
         </button>
         <button
           onClick={() => setInlineEditOpen(false)}
-          className="rounded px-2 py-1.5 text-[13px] text-aether-text-dim hover:bg-white/10"
+          className="rounded px-2 py-1.5 text-[13px] text-aether-text-dim hover:bg-aether-hover-strong"
         >
           ✕
         </button>
@@ -164,20 +167,20 @@ export function InlineEditWidget() {
 
       {/* Streaming preview o Diff original vs propuesto */}
       <div className="min-h-32 flex-1 overflow-auto">
-        {error && <p className="p-3 text-xs text-red-400">{error}</p>}
+        {error && <p className="p-3 text-xs text-aether-danger">{error}</p>}
         {result !== null ? (
           <DiffEditor
             original={target.originalCode}
             modified={result}
             language={target.language}
-            theme="aether-dark"
+            theme={monacoThemeFor(editorPrefs.theme)}
             options={{
               readOnly: true,
               renderSideBySide: true,
               minimap: { enabled: false },
               automaticLayout: true,
               scrollBeyondLastLine: false,
-              fontSize: 12,
+              fontSize: editorPrefs.fontSize,
             }}
           />
         ) : (
@@ -192,7 +195,7 @@ export function InlineEditWidget() {
         <div className="flex justify-end gap-2 border-t border-aether-border p-2">
           <button
             onClick={reject}
-            className="rounded border border-aether-border px-3 py-1.5 text-[13px] text-aether-text-dim hover:bg-white/5"
+            className="rounded border border-aether-border px-3 py-1.5 text-[13px] text-aether-text-dim hover:bg-aether-hover"
           >
             Rechazar
           </button>

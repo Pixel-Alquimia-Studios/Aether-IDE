@@ -1,3 +1,4 @@
+import type { EditorPrefs } from '@/stores/uiStore'
 import type { ModelInfo } from '@/types/ai'
 
 export interface SessionData {
@@ -19,4 +20,7 @@ export interface SessionData {
   panelVisible?: boolean
   /** URL base del proveedor personalizado (se re-valida en Rust al usar) */
   customBaseUrl?: string | null
+  /** Preferencias de apariencia/editor (v0.7.1): fuente de verdad canónica —
+   *  el localStorage solo es bootstrap síncrono anti-flash */
+  appearance?: EditorPrefs
 }

@@ -45,7 +45,7 @@ export function TerminalSidebar(): React.ReactElement {
             title={canOpen ? t('term.new') : t('term.limit')}
             disabled={!canOpen}
             onClick={() => setMenuOpen((o) => !o)}
-            className="flex h-5 w-5 items-center justify-center rounded text-[13px] leading-none text-aether-text-dim transition-colors hover:bg-white/10 hover:text-aether-text disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex h-5 w-5 items-center justify-center rounded text-[13px] leading-none text-aether-text-dim transition-colors hover:bg-aether-hover-strong hover:text-aether-text disabled:cursor-not-allowed disabled:opacity-30"
           >
             ＋
           </button>
@@ -75,7 +75,7 @@ export function TerminalSidebar(): React.ReactElement {
                 </button>
               ))}
               {!shellsLoading && canOpen === false && (
-                <p className="border-t border-aether-border px-3 py-1.5 text-[10px] text-amber-400/80">
+                <p className="border-t border-aether-border px-3 py-1.5 text-[10px] text-aether-warning/80">
                   {t('term.limit')}
                 </p>
               )}
@@ -94,8 +94,8 @@ export function TerminalSidebar(): React.ReactElement {
               onClick={() => useTerminalStore.getState().setActive(entry.key)}
               className={`group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[12px] transition-colors ${
                 isActive
-                  ? 'bg-aether-accent/15 text-white'
-                  : 'text-aether-text-dim hover:bg-white/[0.04] hover:text-aether-text'
+                  ? 'bg-aether-accent/15 text-aether-text-strong'
+                  : 'text-aether-text-dim hover:bg-aether-hover hover:text-aether-text'
               }`}
             >
               {/* Indicador de estado en vivo: viva (esmeralda) / terminó (gris) */}
@@ -129,7 +129,7 @@ export function TerminalSidebar(): React.ReactElement {
                   e.stopPropagation()
                   useTerminalStore.getState().close(entry.key)
                 }}
-                className="rounded px-1 text-[11px] opacity-0 transition-opacity hover:bg-white/10 hover:text-red-400 group-hover:opacity-100"
+                className="rounded px-1 text-[11px] opacity-0 transition-opacity hover:bg-aether-hover-strong hover:text-aether-danger group-hover:opacity-100"
               >
                 ✕
               </button>

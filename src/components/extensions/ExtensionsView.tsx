@@ -22,7 +22,7 @@ function ExtensionIcon({ iconUrl, size = 20 }: { iconUrl?: string; size?: number
   if (!iconUrl) {
     return (
       <span
-        className="flex shrink-0 items-center justify-center rounded bg-white/[0.06]"
+        className="flex shrink-0 items-center justify-center rounded bg-aether-hover"
         style={{ width: size, height: size }}
       >
         🧩
@@ -134,7 +134,7 @@ export function ExtensionsView() {
       <div className="flex flex-1 flex-col overflow-y-auto">
         <button
           onClick={() => setDetail(null)}
-          className="mx-2 mt-2 self-start rounded px-2 py-1 text-[12px] text-aether-text-dim hover:bg-white/10 hover:text-aether-text"
+          className="mx-2 mt-2 self-start rounded px-2 py-1 text-[12px] text-aether-text-dim hover:bg-aether-hover-strong hover:text-aether-text"
         >
           ← Volver
         </button>
@@ -142,7 +142,7 @@ export function ExtensionsView() {
         <div className="flex items-start gap-3 px-3 pt-3">
           <ExtensionIcon iconUrl={detail.iconUrl} size={48} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] font-semibold text-white">
+            <h2 className="text-[15px] font-semibold text-aether-text-strong">
               {detail.displayName ?? detail.name}
             </h2>
             <p className="mt-0.5 truncate text-[11px] text-aether-text-dim">
@@ -165,13 +165,13 @@ export function ExtensionsView() {
               <>
                 <button
                   disabled
-                  className="w-full rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-[12px] font-medium text-emerald-400"
+                  className="w-full rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-[12px] font-medium text-aether-success"
                 >
                   ✓ Instalado y Habilitado
                 </button>
                 <button
                   onClick={() => uninstallMaterial()}
-                  className="mt-1.5 w-full rounded border border-red-500/40 px-3 py-1.5 text-[12px] text-red-400 hover:bg-red-500/10"
+                  className="mt-1.5 w-full rounded border border-red-500/40 px-3 py-1.5 text-[12px] text-aether-danger hover:bg-red-500/10"
                 >
                   Desinstalar
                 </button>
@@ -202,7 +202,7 @@ export function ExtensionsView() {
             </button>
           )}
           {isMaterial && materialError && (
-            <p className="mt-1 text-[10px] text-red-400">{materialError}</p>
+            <p className="mt-1 text-[10px] text-aether-danger">{materialError}</p>
           )}
           {!whitelisted && (
             <p className="mt-1 text-[10px] text-aether-text-dim">
@@ -257,7 +257,7 @@ export function ExtensionsView() {
                 {FEATURED.displayName}
               </span>
               {materialInstalled && (
-                <span className="shrink-0 rounded bg-emerald-500/15 px-1 text-[9px] text-emerald-400">
+                <span className="shrink-0 rounded bg-emerald-500/15 px-1 text-[9px] text-aether-success">
                   ✓
                 </span>
               )}
@@ -278,7 +278,7 @@ export function ExtensionsView() {
             Resultados en Open VSX
           </div>
           {searching && <p className="py-1 text-[12px] text-aether-text-dim">Buscando…</p>}
-          {searchError && <p className="py-1 text-[11px] text-red-400">{searchError}</p>}
+          {searchError && <p className="py-1 text-[11px] text-aether-danger">{searchError}</p>}
           {!searching && !searchError && results.length === 0 && (
             <p className="py-1 text-[12px] text-aether-text-dim">Sin resultados.</p>
           )}
@@ -286,7 +286,7 @@ export function ExtensionsView() {
             <button
               key={`${ext.namespace}.${ext.name}`}
               onClick={() => openDetail(ext.namespace, ext.name)}
-              className="mt-1 flex w-full items-start gap-2 rounded px-2 py-1.5 text-left hover:bg-white/[0.04]"
+              className="mt-1 flex w-full items-start gap-2 rounded px-2 py-1.5 text-left hover:bg-aether-hover"
             >
               <ExtensionIcon iconUrl={ext.iconUrl} />
               <div className="min-w-0 flex-1">

@@ -79,7 +79,7 @@ export function FeedbackSection() {
         />
         <div className="mt-1 flex items-center justify-between text-[11px] text-aether-text-dim">
           <span>{t('settings.feedbackPlainText')}</span>
-          <span className={remaining < 100 ? 'text-amber-400' : undefined}>
+          <span className={remaining < 100 ? 'text-aether-warning' : undefined}>
             {text.length} / {MAX_CHARS}
           </span>
         </div>
@@ -93,7 +93,7 @@ export function FeedbackSection() {
             {sending ? `⏳ ${t('settings.feedbackSending')}` : `📨 ${t('settings.feedbackSend')}`}
           </button>
           {!online && (
-            <span className="text-[11px] text-amber-400">{t('settings.feedbackOffline')}</span>
+            <span className="text-[11px] text-aether-warning">{t('settings.feedbackOffline')}</span>
           )}
         </div>
 
@@ -101,8 +101,8 @@ export function FeedbackSection() {
           <p
             className={`mt-3 rounded border px-2 py-1 text-[12px] ${
               status.kind === 'ok'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                : 'border-red-500/40 bg-red-500/10 text-red-400'
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-aether-success'
+                : 'border-red-500/40 bg-red-500/10 text-aether-danger'
             }`}
           >
             {status.kind === 'ok' ? '✓ ' : '✕ '}

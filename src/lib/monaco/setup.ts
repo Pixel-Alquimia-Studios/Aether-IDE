@@ -8,7 +8,7 @@ import htmlWorker from 'monaco-editor/language/html/html.worker.js?worker'
 import jsonWorker from 'monaco-editor/language/json/json.worker.js?worker'
 import tsWorker from 'monaco-editor/language/typescript/ts.worker.js?worker'
 
-import { defineAetherTheme } from './theme'
+import { defineAetherThemes } from './theme'
 import { registerInlineCompletions } from './inlineCompletions'
 
 // Workers empaquetados localmente por Vite (sin CDN, requisito para Tauri/CSP en Fase 2)
@@ -22,7 +22,7 @@ import { registerInlineCompletions } from './inlineCompletions'
   },
 }
 
-defineAetherTheme(monaco)
+defineAetherThemes(monaco)
 
 // Ghost text (inline completions) vía gateway de IA, aceptables con Tab
 registerInlineCompletions(monaco)

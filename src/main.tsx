@@ -51,6 +51,13 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { markStartup, installBootScreenGuard } from './lib/startup'
+import { applyThemeClass } from './lib/appearance'
+import { useUiStore } from './stores/uiStore'
+
+// v0.7.1: aplica el tema ANTES del primer pintado — uiStore arranca leyendo
+// el bootstrap de localStorage, así un usuario claro no ve un flash oscuro.
+// La sesión (session.json) re-confirma/ajusta al restaurar en useSession.
+applyThemeClass(useUiStore.getState().editorPrefs.theme)
 
 // Parte 3 (v0.4.0): primer hito del arranque (eval del módulo principal)
 markStartup('aether:start')

@@ -36,14 +36,14 @@ export function ActivityBar() {
         const showSeparator = prevGroup !== 0 && view.group !== prevGroup
         return (
           <div key={view.id} className="flex w-full flex-col items-center">
-            {showSeparator && <div className="my-1.5 h-px w-6 bg-white/[0.07]" />}
+            {showSeparator && <div className="my-1.5 h-px w-6 bg-aether-hover-strong" />}
             <button
               title={t(SIDEBAR_TITLE_KEYS[view.id as keyof typeof SIDEBAR_TITLE_KEYS])}
               onClick={() => setActiveView(view.id)}
               className={`relative flex h-10 w-10 items-center justify-center rounded-lg text-lg transition-all ${
                 sidebarVisible && activeView === view.id
-                  ? 'bg-white/[0.08] text-white'
-                  : 'text-aether-text-dim hover:bg-white/[0.04] hover:text-aether-text'
+                  ? 'bg-aether-hover-strong text-aether-text-strong'
+                  : 'text-aether-text-dim hover:bg-aether-hover hover:text-aether-text'
               }`}
             >
               {sidebarVisible && activeView === view.id && (

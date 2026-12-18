@@ -36,7 +36,7 @@ export function AboutSection() {
           <AetherMark size={32} variant="gradient" />
         </div>
         <div>
-          <h2 className="text-[16px] font-semibold text-white">Aether IDE</h2>
+          <h2 className="text-[16px] font-semibold text-aether-text-strong">Aether IDE</h2>
           <p className="text-[13px] text-aether-text-dim">{t('about.tagline')}</p>
         </div>
       </section>
@@ -65,11 +65,11 @@ export function AboutSection() {
 
         {/* Resultado de la comprobación manual */}
         {status === 'up-to-date' && (
-          <p className="mt-3 text-[13px] text-emerald-400">✓ {t('about.upToDate')}</p>
+          <p className="mt-3 text-[13px] text-aether-success">✓ {t('about.upToDate')}</p>
         )}
         {status === 'available' && availableUpdate && (
           <div className="mt-3 rounded border border-emerald-500/40 bg-emerald-500/10 p-3">
-            <p className="text-[13px] font-medium text-emerald-400">
+            <p className="text-[13px] font-medium text-aether-success">
               ⬆ {t('about.available')}{' '}
               <span className="font-mono font-bold">v{availableUpdate.version}</span>
             </p>
@@ -82,7 +82,7 @@ export function AboutSection() {
           </div>
         )}
         {status === 'error' && (
-          <p className="mt-3 text-[13px] text-red-400">
+          <p className="mt-3 text-[13px] text-aether-danger">
             ✕ {t('about.checkFailed')}
             {lastError && (
               <span className="mt-1 block font-mono text-[11px] text-aether-text-dim">

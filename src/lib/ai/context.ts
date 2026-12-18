@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 
 import { getEditorInstance } from '@/lib/monaco/editorRef'
+import { pickRulesFile, sanitizeProjectRules } from '@/lib/agent/projectRules'
 import { formatDisplayPath } from '@/lib/workspace/format'
 import { useEditorStore } from '@/stores/editorStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
@@ -94,6 +95,33 @@ export async function resolveMentions(mentions: MentionContext[]): Promise<Conte
     }
   }
   return fragments
+}
+
+/**
+ * Fase 2 (v0.7.0): carga las REGLAS DE PROYECTO del workspace activo
+ * (`.aether/rules.md` con prioridad, o `AGENTS.md`). Devuelve null si no
+ * hay archivo o está vacío. Lectura contenida (readFile del workspace).
+ */
+export async function loadProjectRules(): Promise<string | null> {
+  const root = useWorkspaceStore.getState().rootPath
+  if (!root) return null
+  // El índice del árbol evita intentos de lectura contra archivos inexistentes
+  const paths = new Set<string>()
+  const walk = (nodes: FileNode[]): void => {
+    for (const n of nodes) {
+      paths.add(n.path)
+      if (n.children) walk(n.children)
+    }
+  }
+  walk(useWorkspaceStore.getState().fileTree)
+  const winner = pickRulesFile(paths)
+  if (!winner) return null
+  try {
+    const raw = await useWorkspaceStore.getState().readFile(winner)
+    return sanitizeProjectRules(raw) || null
+  } catch {
+    return null
+  }
 }
 
 /** Construye el bloque de contexto que se inyecta en el payload al LLM */

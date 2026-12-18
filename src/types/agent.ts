@@ -38,3 +38,12 @@ export interface AgentCheckpoint {
   /** null = el archivo no existía antes (fue creado) */
   previousContent: string | null
 }
+
+/** Checkpoint de Time Travel con timestamp (para persistencia en SQLite) */
+export interface TimeTravelCheckpoint {
+  id: string
+  turnId: string
+  path: string
+  previousContent: string | null
+  createdAt: string
+}
