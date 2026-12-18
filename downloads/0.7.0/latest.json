@@ -1,0 +1,19 @@
+{
+  "version": "0.7.0",
+  "notes": "Notas en preparación.",
+  "pub_date": "2026-12-13T22:35:07.026Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWm1RTkpFWnFSYVlJdytjQjA5dlN2K0NMejNUSnk0M1Bsb0tJbW1FTDhqSnBWZHoyWlY1cGsrb3ZTNGpmQjJwbEVsS1FTQ1RGaUw5dUZUMmVzd1pHbU1JWTJPR2hTNkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjAxMzAxCWZpbGU6QWV0aGVyIElERV8wLjcuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC43LjAKYkZaeXAwY1dZY0F6dUZNL2YyWlhseG5OT1ZMTmx2Y2Z3cXFvTzIvdlIwR3oyMEQ4V2puZ1F0UkhGQ0NGZ0w0MXJMdTFMOVRoL3lzM1M1cWxaYWJKRHc9PQo=",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/v0.7.0/Aether.IDE_0.7.0_x64-setup.exe"
+    },
+    "windows-x86_64-nsis": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWm1RTkpFWnFSYVlJdytjQjA5dlN2K0NMejNUSnk0M1Bsb0tJbW1FTDhqSnBWZHoyWlY1cGsrb3ZTNGpmQjJwbEVsS1FTQ1RGaUw5dUZUMmVzd1pHbU1JWTJPR2hTNkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjAxMzAxCWZpbGU6QWV0aGVyIElERV8wLjcuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC43LjAKYkZaeXAwY1dZY0F6dUZNL2YyWlhseG5OT1ZMTmx2Y2Z3cXFvTzIvdlIwR3oyMEQ4V2puZ1F0UkhGQ0NGZ0w0MXJMdTFMOVRoL3lzM1M1cWxaYWJKRHc9PQo=",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/v0.7.0/Aether.IDE_0.7.0_x64-setup.exe"
+    },
+    "windows-x86_64-msi": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWm1RTkpFWnFSYVZNSU9odjg5STBtSytuTGFmQW5UdVQ3MzRyTE5ib21pYzRrSGRqL1hDaExaZnRwZ0dQb1BCc0lPMnRHVm9PK2pTTDBTSmV3WDd5MmhQQnBGSzcxM3dvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjAxMzAxCWZpbGU6QWV0aGVyIElERV8wLjcuMF94NjRfZW4tVVMubXNpCXZlcnNpb246MC43LjAKUThyY0RvdUFvNTdyVU5xemFpWGc3cWRlUndTTDR5MFpLbTNMRktKeXlXQTQ4eG0zMkYrVzR4Nk9tY2xYcVFycENZYVloTWk3c0dIbHhYYm5rbDY3RHc9PQo=",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/v0.7.0/Aether.IDE_0.7.0_x64_en-US.msi"
+    }
+  }
+}

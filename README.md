@@ -8,7 +8,7 @@
 
 React + TypeScript · Rust (Tauri v2) · Monaco Editor
 
-[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.6.1-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
+[![Descargas](https://img.shields.io/badge/⬇_Descargas-v0.7.1-blue)](#-descargas) [![Licencia](https://img.shields.io/badge/Licencia-Apache_2.0-blue.svg)](LICENSE)
 
 </div>
 
@@ -20,8 +20,13 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 
 ### Editor
 - **Monaco Editor** (el motor de VS Code) con modelos por archivo: cursor e historial undo/redo preservados por pestaña
-- Detección automática de lenguaje (20+ lenguajes) y tema oscuro propio (`aether-dark`)
-- File Explorer con iconos por extensión, badges de estado Git y gutter diff (líneas añadidas/modificadas)
+- **Temas claro y oscuro de marca** (`aether-light` / `aether-dark`): selector en Ajustes → Apariencia que aplica en vivo a toda la interfaz
+- **Preferencias de editor reales**: tamaño de fuente (11–20 px), word wrap, minimap y tab size — aplican al momento y persisten entre sesiones
+- Detección automática de lenguaje (20+ lenguajes) y soporte **UTF-16 LE/BE + BOM** (preserva el encoding original al guardar)
+- **Búsqueda y reemplazo global** (`Ctrl+Shift+F`): regex, case, palabra completa y reemplazo masivo con confirmación + checkpoint de Time Travel por archivo
+- **LSP fase 1 (diagnósticos)**: errores y warnings en vivo con los servidores ya instalados en tu PATH (rust-analyzer, pyright, typescript-language-server, gopls) + panel de Problemas con salto a línea
+- **Vista previa HTML aislada**: los archivos `.html` se renderizan en un iframe sandboxed sin acceso al sistema
+- File Explorer con iconos por extensión, badges de estado Git, gutter diff y **drag & drop** interno y externo
 - Barra de menú **Archivo**: New File, Open File/Folder, Save, Save As, **Auto Save**, Preferences, Exit
 - Command Palette (`Ctrl+Shift+P`) con búsqueda difusa + quick open de archivos
 
@@ -32,8 +37,10 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 - **Modo Agente con tool-calling**: `read_file`, `search_files`, `list_directory`, `write_file` y `execute_command` — con **confirmación del usuario** para acciones destructivas
 - **Subagentes de análisis de solo lectura**: `/qa` (BugBot 🐛), `/security` (SecBot 🛡), `/audit` (AuditBot 📋) y `/ux` (UxBot 🎨, guía de diseño basada en el motor BM25 de ui-ux-pro-max) — reportan hallazgos con badges de severidad sin tocar tu código
 - **Herramientas web**: `web_search` (Wikipedia, npm, PyPI) y `fetch_url` con allowlist de dominios y confirmación fuera de ella — bloqueo de redes privadas, revalidación por salto y **tainting**: si el turno consumió contenido web, las escrituras piden confirmación siempre
+- **Reglas de proyecto**: `AGENTS.md` / `.aether/rules.md` se inyectan al system prompt del agente y subagentes
+- **`get_diagnostics`**: el agente lee los errores del LSP y se autocorrige tras editar
 - **Paquetes instalables** (Ajustes → 📦): catálogo firmado con minisign, verificación sha256, límites estrictos de zip y skills bajo demanda (`search_skills`/`read_skill`) que solo viajan al modelo si hay paquetes instalados — **8 paquetes**: ECC Suite v1.0.1 (13 agentes con edición mediada + 311 skills), PDF Coding (Anthropic, Apache 2.0) y 6 paquetes de skills de animación/UX; todos con LICENSE + NOTICE.md dentro del zip
-- **Agent Time Travel**: checkpoints automáticos antes de cada escritura; editar/eliminar un mensaje anterior **revierte los archivos** aplicados desde ese punto
+- **Agent Time Travel**: checkpoints automáticos antes de cada escritura, **persistentes en SQLite** (sobreviven a reinicios, retención configurable); editar/eliminar un mensaje anterior **revierte los archivos** aplicados desde ese punto
 - **Menciones `@`**: adjunta archivos (`@main.ts`), el archivo actual (`@current`) o la estructura del workspace (`@codebase`) al contexto del LLM
 - **Inline completions** (ghost text) aceptables con Tab, con debounce inteligente
 - **Edit with prompt** (`Ctrl+I`): diff editor inline sobre la selección con Aceptar/Rechazar
@@ -60,7 +67,31 @@ Aether IDE es un editor de código nativo (Windows, estilo VS Code) con un **gat
 
 > Los instaladores son *self-contained* (no requieren instalación previa de nada) e incluyen toda la app empaquetada localmente.
 
-### v0.6.1 *(actual)*
+### v0.7.1 *(actual)*
+
+> 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
+
+| Archivo | Tipo | Tamaño |
+|---|---|---|
+| [aether-ide-0.7.1-x64-portable.exe](downloads/0.7.1/aether-ide-0.7.1-x64-portable.exe) | **Portable** — ejecutable suelto, sin instalación (Windows x64) | 15,07 MB |
+| [Aether.IDE_0.7.1_x64-setup.exe](downloads/0.7.1/Aether.IDE_0.7.1_x64-setup.exe) | Instalador NSIS (Windows x64) | 6,84 MB |
+| [Aether.IDE_0.7.1_x64_en-US.msi](downloads/0.7.1/Aether.IDE_0.7.1_x64_en-US.msi) | Instalador MSI (Windows x64) | 8,63 MB |
+
+> ⬆ Los usuarios de v0.3.0+ reciben esta actualización automáticamente (botón **⬆ Actualizar**).
+
+### v0.7.0 — "El IDE se vuelve IDE"
+
+> 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
+
+| Archivo | Tipo | Tamaño |
+|---|---|---|
+| [aether-ide-0.7.0-x64-portable.exe](downloads/0.7.0/aether-ide-0.7.0-x64-portable.exe) | **Portable** — ejecutable suelto, sin instalación (Windows x64) | 15,06 MB |
+| [Aether.IDE_0.7.0_x64-setup.exe](downloads/0.7.0/Aether.IDE_0.7.0_x64-setup.exe) | Instalador NSIS (Windows x64) | 6,84 MB |
+| [Aether.IDE_0.7.0_x64_en-US.msi](downloads/0.7.0/Aether.IDE_0.7.0_x64_en-US.msi) | Instalador MSI (Windows x64) | 8,63 MB |
+
+> ⬆ Los usuarios de v0.3.0+ reciben esta actualización automáticamente (botón **⬆ Actualizar**).
+
+### v0.6.1
 
 > 🚀 Los releases se publican automáticamente con GitHub Actions ([GitHub Releases](https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest)) y se espejan en `downloads/` del repo por si acaso.
 
