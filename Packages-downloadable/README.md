@@ -6,11 +6,12 @@ Paquetes de skills/subagentes instalables desde **Ajustes → Paquetes** (v0.5.0
 
 | Carpeta / archivo | Contenido | ¿Se sube a GitHub? |
 |---|---|---|
-| `packages/ecc-suite.zip` | El paquete construido (agentes + skills) | **SÍ** |
+| `packages/*.zip` | Los paquetes construidos (13 desde pkgs-v1.0.2) | **SÍ** |
 | `packages/index.json` | Catálogo: id, versión, **sha256** y URL de descarga por paquete | **SÍ** |
 | `packages/index.json.minisig` | **Firma minisign** del catálogo (verificada por la app antes de listar) | **SÍ** |
-| `conversion-report.md` | Agentes incluidos/excluidos y por qué | **SÍ** |
-| `_sources/` | Carpetas ORIGINALES de terceros (ECC-main, etc.) | **NO** (`.gitignore`) |
+| `conversion-report.md` | Paquetes incluidos/excluidos y por qué | **SÍ** |
+| `sources/aether-originals/` | Fuentes ORIGINALES de Aether (skills propias + agentes) | **SÍ** (first-party, ver `.gitignore`) |
+| `sources/` (resto) | Snapshots de TERCEROS (ECC-main, anthropic-office-skills…) | **NO** (`.gitignore`, re-descargables) |
 
 ## Regenerar los paquetes
 
@@ -25,6 +26,8 @@ parte del binario de la app).
 ### Claves minisign (par EXCLUSIVO de paquetes — no es el del actualizador)
 
 - Generación: `cargo run --release --manifest-path scripts/packages-signer/Cargo.toml -- keygen --pub <ruta.pub> --sec <ruta.key>`
+  (el builder busca la pública en `<sec>` con `.key` → `.pub`: usa
+  `packages.key` + `packages.pub` en `%USERPROFILE%\.aether-keys\`)
 - La **privada** (cifrada) vive FUERA del repo y fuera de CI; su contraseña
   aleatoria se guarda en `<sec>.password` (fuera del repo) y se imprime UNA
   vez al generarla — guárdala también en tu gestor de contraseñas.
@@ -33,24 +36,38 @@ parte del binario de la app).
   instalar nada. Resolución de contraseña al firmar: env
   `PACKAGES_KEY_PASSWORD` > archivo `<sec>.password`.
 
+> **ROTACIÓN pkgs-v1.0.2**: la clave original de pkgs-v1.0.0/v1.0.1 se firmó
+> en otro equipo que ya no está disponible — se generó un par nuevo en
+> `%USERPROFILE%\.aether-keys\`. NO rompe a los usuarios existentes: la URL
+> del catálogo vive hardcodeada en CADA binario, así que las apps 0.7.x
+> siguen verificando `pkgs-v1.0.1` con la clave vieja embebida. La clave
+> nueva + la URL `pkgs-v1.0.2` llegan JUNTOS en la siguiente actualización
+> de la app. Si cambias de máquina: copia `packages.key` + `packages.pub` +
+> `packages.key.password` (o genera par nuevo y rota de nuevo).
+
 ## Publicar el Release de paquetes (PRERELEASE — crítico)
 
-1. Crea el release con el tag `pkgs-v1.0.0` **marcado como PRERELEASE**
-   (con `gh`: `gh release create pkgs-v1.0.0 --prerelease --title "Paquetes v1.0.0" --notes "Catálogo de paquetes" Packages-downloadable/packages/ecc-suite.zip Packages-downloadable/packages/index.json Packages-downloadable/packages/index.json.minisig`).
+1. Crea el release con el tag `pkgs-v1.0.2` **marcado como PRERELEASE** y
+   sube TODOS los zips de `packages/` + `index.json` + `index.json.minisig`
+   (con `gh`:
+   `gh release create pkgs-v1.0.2 --prerelease --title "Paquetes v1.0.2" --notes "Catálogo de paquetes (13) — nueva clave de firma, ver README" Packages-downloadable/packages/*.zip Packages-downloadable/packages/index.json Packages-downloadable/packages/index.json.minisig`).
    En la web: "Set as the latest release" **DESMARCADO**.
 2. Por qué: `releases/latest` solo apunta a releases que NO son prerelease —
    si el de paquetes fuera "latest", el endpoint
    `releases/latest/download/latest.json` del ACTUALIZADOR daría 404 y se
    rompería el botón de actualización de todos los usuarios.
 3. El tag `pkgs-v*` NO dispara el workflow de la app (el trigger es `v*` —
-   "pkgs-v1.0.0" empieza por "p"). Verificar: no aparece ningún run nuevo en
+   "pkgs-v1.0.2" empieza por "p"). Verificar: no aparece ningún run nuevo en
    la pestaña Actions.
 4. **Verificación triple tras publicar**:
-   - `gh release view pkgs-v1.0.0 --json isPrerelease` → `true`
+   - `gh release view pkgs-v1.0.2 --json isPrerelease` → `true`
    - `curl -sI https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/latest` →
      redirige al release de la APP (no al de paquetes)
    - En la app instalada: Ajustes → Acerca de → Comprobar actualizaciones →
      sigue respondiendo correctamente
+5. **Orden con la app**: el release `pkgs-v1.0.2` debe existir ANTES de
+   publicar la app que apunta a él (la URL ya está actualizada en
+   `commands_packages.rs` para la próxima versión).
 
 ## Origen del contenido: Everything Claude Code (ECC)
 

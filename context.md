@@ -56,19 +56,27 @@ Tailwind. Puntos clave:
 
 ---
 
-## 3. Sistema de paquetes (v0.6.x)
+## 3. Sistema de paquetes (v0.6.x → pkgs-v1.0.2)
 
 - Catálogo `Packages-downloadable/packages/index.json` **firmado con Minisign** (clave
-  pública embebida en `commands_packages.rs`; la privada vive fuera del repo).
+  pública embebida en `commands_packages.rs`; la privada vive fuera del repo, en
+  `%USERPROFILE%\.aether-keys\`). **Rotación en pkgs-v1.0.2**: la clave original se
+  perdió con el equipo anterior — par regenerado en local; sin impacto en usuarios
+  porque la URL del catálogo vive fija en cada binario (las apps 0.7.x siguen con
+  pkgs-v1.0.1 + clave vieja; la nueva clave viaja con la URL nueva en la próxima app).
 - El builder es `scripts/build-packages.mjs`: genera los zips con `LICENSE` + `NOTICE.md`
   en su raíz y el `index.json` firmado (tag `pkgs-v*`, PRERELEASE — no pisa `releases/latest`).
-- **8 paquetes** (v1.0.1): ECC Suite (13 agentes con edición mediada + 311 skills), PDF Coding
-  (Anthropic, Apache 2.0) y 6 de skills de animación/UX.
+- **13 paquetes** (v1.0.2): ECC Suite (13 agentes con edición mediada + 311 skills),
+  Office Skills (Anthropic, Apache 2.0), PDF Coding (Anthropic), 6 de skills de
+  animación/UX y 4 originales de Aether (Testing, DevOps, A11y & Perf y Aether Agents
+  con /docs, /refactor, /test-writer y /commit).
 - Actualización 1-clic: comparación SemVer en la tarjeta + `packages_install` (reemplazo
   limpio con sha256/firma/minAppVersion verificados).
 - Formato: solo `.md` + `package.json` + `LICENSE` + `NOTICE.md`; frontmatter
-  `name/description` (índice BM25) para skills; `name/emoji/slash/description/category`
-  para agentes.
+  `name/description` (índice BM25) para skills (con `origin: ecc|aether`);
+  `name/emoji/slash/description/category` para agentes.
+- Fuentes: `Packages-downloadable/sources/` (gitignored, salvo `aether-originals/`
+  que es first-party y se versiona).
 
 ---
 
