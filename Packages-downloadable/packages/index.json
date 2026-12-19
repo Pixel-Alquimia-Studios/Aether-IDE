@@ -5,26 +5,26 @@
       "name": "ECC Suite",
       "description": "Subagentes de análisis y edición mediada + skills de la comunidad ECC (13 agentes, 2 con edición, 311 skills). La edición pasa SIEMPRE por aprobación del usuario",
       "version": "1.0.1",
-      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/ecc-suite.zip",
-      "sha256": "bd19699738e8565b34bb5fc640cd1da7968a370caa58fb210a15f2dec94b7507",
-      "sizeBytes": 1262099
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/ecc-suite.zip",
+      "sha256": "4d6b9e04f94e3b4ab687b96e37cad66844f5639e841a67d7fc167d40e22170e1",
+      "sizeBytes": 1262100
     },
     {
       "id": "ecc:animate-css-skill",
       "name": "Animate CSS Skill",
       "description": "Skill de la librería animate.css: clases de animación CSS listas para usar (bundled v4.1.1)",
       "version": "1.0.0",
-      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/animate-css-skill.zip",
-      "sha256": "5d9db99d59c03453b0cea6e947072b6959d582c5681d913ed000a1cecafd3145",
-      "sizeBytes": 12294
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/animate-css-skill.zip",
+      "sha256": "01abfab9fff9f135575aad4daf66aea62bd24bbbdb22e00adc51d07e73eeaed3",
+      "sizeBytes": 12295
     },
     {
       "id": "ecc:animejs-skills",
       "name": "Anime.js Skills",
       "description": "Skill de Anime.js: guía de animación JS con API y ejemplos de referencia",
       "version": "1.0.0",
-      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/animejs-skills.zip",
-      "sha256": "13345af7f0fef37468211e4d9e4616952069771c87979e4a4ab6ed03caadf8d3",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/animejs-skills.zip",
+      "sha256": "c08562697050ee1646300225736ac8f2f693cfd77ec60cd39c6b6ac52b790542",
       "sizeBytes": 13156
     },
     {
@@ -32,8 +32,8 @@
       "name": "GSAP Skills",
       "description": "8 skills de GSAP: core, ScrollTrigger, timeline, plugins, React, rendimiento y frameworks",
       "version": "1.0.0",
-      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/gsap-skills.zip",
-      "sha256": "e14d252a2487c5f0c290d8f82fdc2dbbb03ce866d4d17f2e1b4c8e905d13c941",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/gsap-skills.zip",
+      "sha256": "381aff87652e64c133de3a8d99f49d868bf80117e2e40e14b8ebb84f74bac8ff",
       "sizeBytes": 37685
     },
     {
@@ -41,8 +41,8 @@
       "name": "Impeccable",
       "description": "Skill de UI engineering: refinamiento visual y detalles de interfaz (evalúa, itera y pule estilos con criterio)",
       "version": "1.0.0",
-      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/impeccable.zip",
-      "sha256": "4c4bbfe2f138c18f9159a8243f49f298555cbf3136c3bda649424d2220eff701",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/impeccable.zip",
+      "sha256": "b06ef7400c4ad647a8d63bf489b4d622d368783433e8a047299785a2ba9dff66",
       "sizeBytes": 10066
     },
     {
@@ -50,8 +50,8 @@
       "name": "UI UX Pro Max Skill",
       "description": "7 skills de diseño de producto: UI styling, design system, brand, banner, slides y la skill maestra ui-ux-pro-max",
       "version": "1.0.0",
-      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/ui-ux-pro-max-skill.zip",
-      "sha256": "1cfb8e47da9ad94bcd2b03d0548061b7d36c2064795c5ac7437a865a05762d3a",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/ui-ux-pro-max-skill.zip",
+      "sha256": "d622841c9f0a4bf216d01d84710a8eb3467bddde60245ddd56dc8ad6b4b833d6",
       "sizeBytes": 26977
     },
     {
@@ -59,8 +59,8 @@
       "name": "Web Animation Skills",
       "description": "9 skills de animación web: 60fps, accesibilidad, glassmorphism, GSAP web, Lottie, micro-interacciones, transiciones y SVG",
       "version": "1.0.0",
-      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/web-animation-skills.zip",
-      "sha256": "b1acfec1ca954f6c751c7ab3608f35a1946485608580db6585bbabd1cd3e1ccb",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/web-animation-skills.zip",
+      "sha256": "b5dab03dd31898d49436f1a13801e1326ecc37e879114f1576d877d00693cc36",
       "sizeBytes": 44593
     },
     {
@@ -68,9 +68,54 @@
       "name": "PDF Coding",
       "description": "Skill oficial de Anthropic para procesar PDFs: leer, crear, combinar, dividir, rellenar formularios, OCR y más (solo la skill pdf)",
       "version": "1.0.0",
-      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/pdf-coding.zip",
-      "sha256": "961bf480e33edc1ee954eb93431d800ef49fcae5f7deb2150d7103eadb2ffa56",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/pdf-coding.zip",
+      "sha256": "1be12e0ee4075059e15d3921574ac76f523a25173b9d7e0a0d842725a2feb0c0",
       "sizeBytes": 33736
+    },
+    {
+      "id": "ecc:office-skills",
+      "name": "Office Skills",
+      "description": "Skills oficiales de Anthropic para documentos Office: crear y editar .docx, presentaciones .pptx y hojas .xlsx con el código como fuente de verdad",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/office-skills.zip",
+      "sha256": "cc942a4d987a15bfc8e5001cfdefcae290a3be691e2c2a78b66db887218d9e5a",
+      "sizeBytes": 40728
+    },
+    {
+      "id": "ecc:testing-skills",
+      "name": "Testing Skills",
+      "description": "5 skills de testing originales de Aether: Vitest, Playwright E2E, pytest, disciplina TDD y dobles de prueba (mocks con criterio)",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/testing-skills.zip",
+      "sha256": "30ef1dae763498dca3fc5d13902e7b50aaa8e2445178183e144a7eb917367446",
+      "sizeBytes": 14065
+    },
+    {
+      "id": "ecc:devops-skills",
+      "name": "DevOps Skills",
+      "description": "5 skills de DevOps originales de Aether: GitHub Actions, Docker, Compose, Kubernetes básico y automatización de releases con SemVer",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/devops-skills.zip",
+      "sha256": "a5148a79674f6432d8fa6621353fbad9844e2d9bb67ab7096fd7341d81aecb9c",
+      "sizeBytes": 13657
+    },
+    {
+      "id": "ecc:a11y-perf-skills",
+      "name": "A11y & Perf Skills",
+      "description": "5 skills de accesibilidad y rendimiento originales de Aether: auditoría WCAG 2.2, HTML semántico, formularios accesibles, Core Web Vitals y rendimiento React",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/a11y-perf-skills.zip",
+      "sha256": "ad59c4e931668aa7ee8bec3c24136f9b5621aa802efad314444d126a94e53b3f",
+      "sizeBytes": 14840
+    },
+    {
+      "id": "ecc:aether-agents",
+      "name": "Aether Agents",
+      "description": "4 subagentes originales de Aether: /docs (documentador), /refactor (refactorización segura por pasos), /test-writer (tests con el framework del proyecto) y /commit (mensajes Conventional Commits). Las escrituras siempre con aprobación",
+      "version": "1.0.0",
+      "url": "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/aether-agents.zip",
+      "sha256": "59a379c4b2553a350fea71c1f6370e64736edfd1afe3b7dac68619bd43cd22de",
+      "sizeBytes": 10864
     }
   ]
 }

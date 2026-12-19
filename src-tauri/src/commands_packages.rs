@@ -616,21 +616,27 @@ async fn install_from_bytes_into(
 
 // ==================== Catálogo firmado (Paso 7) ====================
 
-/// Clave pública minisign del catálogo — par EXCLUSIVO de paquetes (NO es la
+/// Clave pública minisign del catálogo - par EXCLUSIVO de paquetes (NO es la
 /// clave del actualizador). La privada vive FUERA del repo y fuera de CI
 /// (%USERPROFILE%\.aether-keys\); el empaquetado firma en local con
 /// scripts/packages-signer/.
+/// ROTACIÓN (pkgs-v1.0.2): la clave anterior se firmó en otro equipo que ya
+/// no está disponible — par regenerado en local. Seguro para usuarios
+/// existentes: la URL del catálogo vive fija en CADA binario, así que las
+/// apps 0.7.x siguen descargando y verificando pkgs-v1.0.1 con la clave
+/// vieja; la nueva clave + URL llegan juntos en la próxima actualización.
 const PACKAGES_PUBKEY: &str =
-    "RWTff65K4A/0tMjgBZySe/9UuJ77t1KOWChNHfdg8H6r00YgEOc9A6qX";
+    "RWRljIrcvII0K06/Bby5s5p/26ljKTxHGRnYTp6mM5vEDcS1yeZaxkwl";
 /// Catálogo + firma: assets del release PRERELEASE pkgs-v* (no pisa
 /// releases/latest ni rompe el latest.json del actualizador).
-/// v0.6.0: pkgs-v1.0.1 (8 paquetes). pkgs-v1.0.0 mantiene COPIA de los
+/// pkgs-v1.0.2 (12 paquetes): + Office Skills, Testing Skills, DevOps
+/// Skills, A11y & Perf y Aether Agents. pkgs-v1.0.1 mantiene COPIA de los
 /// mismos index.json + index.json.minisig por compatibilidad con las
-/// versiones 0.5.x ya publicadas (su URL está hardcodeada allí).
+/// versiones 0.5.x–0.7.x ya publicadas (su URL está hardcodeada allí).
 const PACKAGES_INDEX_URL: &str =
-    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/index.json";
+    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/index.json";
 const PACKAGES_INDEX_SIG_URL: &str =
-    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.1/index.json.minisig";
+    "https://github.com/Pixel-Alquimia-Studios/Aether-IDE/releases/download/pkgs-v1.0.2/index.json.minisig";
 
 #[derive(Debug, Deserialize)]
 struct SignedIndex {

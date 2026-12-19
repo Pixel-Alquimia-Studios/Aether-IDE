@@ -50,6 +50,13 @@ Packages-downloadable/_sources/
 # Fuentes locales de referencia para v0.6.0 (conversión de paquetes):
 # permanecen en disco para consulta, pero no se versionan
 Packages-downloadable/sources/
+# EXCEPCIÓN (pkgs-v1.0.2): las fuentes ORIGINALES de Aether son first-party
+# y se versionan (los snapshots de terceros siguen fuera; se re-descargan
+# de upstream). El README de la carpeta documenta el criterio.
+!Packages-downloadable/sources/
+Packages-downloadable/sources/*
+!Packages-downloadable/sources/aether-originals/
+!Packages-downloadable/sources/README.md
 
 # Builds del firmador (herramienta dev)
 scripts/packages-signer/target/

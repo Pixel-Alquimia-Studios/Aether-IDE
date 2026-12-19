@@ -35,7 +35,7 @@ const { zipSync, strToU8 } = require('fflate')
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const REPO = path.resolve(SCRIPT_DIR, '..')
 
-const VERSION_TAG = '1.0.1'
+const VERSION_TAG = '1.0.2'
 const TAG = `pkgs-v${VERSION_TAG}`
 const REPO_SLUG = 'Pixel-Alquimia-Studios/Aether-IDE'
 const RELEASE_URL_BASE = `https://github.com/${REPO_SLUG}/releases/download/${TAG}`
@@ -73,9 +73,11 @@ function parseFrontmatter(raw) {
   return { name, description, tools, body: body.trim() }
 }
 
-/** Normaliza un skill de terceros al formato universal de Aether:
- *  frontmatter name/description SIEMPRE presente (el índice BM25 lo exige) */
-function toSkillFile(skillPath, fallbackName, fallbackDescription) {
+/** Normaliza un skill al formato universal de Aether: frontmatter
+ *  name/description SIEMPRE presente (el índice BM25 lo exige).
+ *  `origin` marca la procedencia ('ecc' para conversiones de terceros,
+ *  'aether' para contenido original) */
+function toSkillFile(skillPath, fallbackName, fallbackDescription, origin = 'ecc') {
   const raw = fs.readFileSync(skillPath, 'utf8')
   const fm = parseFrontmatter(raw)
   const name = (fm?.name ?? fallbackName).replace(/"/g, "'").slice(0, 100)
@@ -87,7 +89,7 @@ function toSkillFile(skillPath, fallbackName, fallbackDescription) {
     '---',
     `name: "${name}"`,
     `description: "${description}"`,
-    `origin: "ecc"`,
+    `origin: "${origin}"`,
     '---',
   ].join('\n')
   return { name, description, content: `${frontmatter}\n\n${body}\n` }
@@ -559,6 +561,203 @@ for (const def of skillPackages) {
       `- ${result.summary}`,
       `- Licencia: ${def.license.note}`,
       '',
+    ],
+  })
+}
+
+// ============================================================
+// 8..12) Paquetes nuevos (pkgs-v1.0.2): Office (terceros) + 4 originales
+// ============================================================
+
+const repoLicenseText = readIfExists(path.join(REPO, 'LICENSE')) ?? ''
+
+/** NOTICE para contenido ORIGINAL de Aether (sin atribución a terceros) */
+function buildOriginalNotice(pkg, includedSummary) {
+  return [
+    `# NOTICE — ${pkg.name} v${pkg.version}`,
+    '',
+    `Este paquete contiene contenido ORIGINAL de Aether IDE (Pixel Alquimia Studios).`,
+    '',
+    `## Contenido`,
+    `- ${includedSummary}`,
+    `- Fecha de empaquetado: ${new Date().toISOString().slice(0, 10)}`,
+    '',
+    `## Licencia`,
+    `Apache License 2.0 — el texto completo va en el archivo LICENSE de la raíz de este paquete.`,
+    '',
+    BUILT_BY,
+    '',
+  ].join('\n')
+}
+
+/** Lee skills/<carpeta>/SKILL.md de una fuente y las indexa como skills */
+function collectSkillsFromFolders(sourceDir, origin) {
+  const files = {}
+  const names = []
+  for (const entry of fs.readdirSync(sourceDir)) {
+    const skillPath = path.join(sourceDir, entry, 'SKILL.md')
+    if (!fs.existsSync(skillPath)) continue
+    const skill = toSkillFile(skillPath, entry, null, origin)
+    files[`skills/${slugify(entry)}.md`] = strToU8(skill.content)
+    names.push(entry)
+  }
+  return { files, names }
+}
+
+// --- 8) Office Skills (terceros: anthropics/skills, Apache 2.0) ---
+{
+  const dir = src('anthropic-office-skills', 'skills')
+  if (!fs.existsSync(path.join(dir, 'docx'))) {
+    console.error(`No encontré ${dir}/docx — falta la fuente de Office skills.`)
+    process.exit(1)
+  }
+  const { files, names } = collectSkillsFromFolders(dir, 'ecc')
+  const licenseText = readIfExists(path.join(dir, 'docx', 'LICENSE.txt')) ?? ''
+  built.push({
+    slug: 'office-skills',
+    id: 'ecc:office-skills',
+    name: 'Office Skills',
+    version: '1.0.0',
+    minAppVersion: '0.5.2',
+    description:
+      'Skills oficiales de Anthropic para documentos Office: crear y editar .docx, presentaciones .pptx y hojas .xlsx con el código como fuente de verdad',
+    upstream:
+      'https://github.com/anthropics/skills (skills docx, pptx y xlsx; fuente local anthropic-office-skills)',
+    licenseNote:
+      'Apache License 2.0 — texto completo incluido en LICENSE (LICENSE.txt del upstream, copiado literal). Atribución adicional en NOTICE.md, que incorpora el THIRD_PARTY_NOTICES.md del upstream.',
+    files: {
+      ...files,
+      LICENSE: strToU8(licenseText),
+      'NOTICE.md': strToU8(
+        buildNotice(
+          {
+            name: 'Office Skills',
+            version: '1.0.0',
+            upstream: 'https://github.com/anthropics/skills',
+            licenseNote:
+              'Apache License 2.0 — texto completo incluido en LICENSE (LICENSE.txt del upstream, copiado literal).',
+          },
+          `3 skills oficiales de Anthropic (${names.join(', ')}), una por formato de Office`,
+          'Frontmatter normalizado al formato universal de Aether; los scripts Python (scripts/*.py) y esquemas XSD quedaron fuera porque el formato de paquete solo admite .md — cada skill indica cómo reproducir los flujos.',
+        ) + (fs.existsSync(src('anthropic-office-skills', 'THIRD_PARTY_NOTICES.md'))
+          ? `\n---\n\n# THIRD_PARTY_NOTICES (upstream, copiado literal)\n\n${fs.readFileSync(src('anthropic-office-skills', 'THIRD_PARTY_NOTICES.md'), 'utf8')}`
+          : ''),
+      ),
+    },
+    reportLines: [
+      `**Skills incluidas (${names.length}):** ${names.join(', ')}`,
+      '',
+      'Scripts Python del upstream excluidos (el formato solo admite .md).',
+    ],
+  })
+}
+
+// --- 9..11) Skills originales de Aether (testing / devops / a11y-perf) ---
+const originalSkillPackages = [
+  {
+    slug: 'testing-skills',
+    name: 'Testing Skills',
+    version: '1.0.0',
+    description:
+      '5 skills de testing originales de Aether: Vitest, Playwright E2E, pytest, disciplina TDD y dobles de prueba (mocks con criterio)',
+    sourceDir: 'testing-skills',
+  },
+  {
+    slug: 'devops-skills',
+    name: 'DevOps Skills',
+    version: '1.0.0',
+    description:
+      '5 skills de DevOps originales de Aether: GitHub Actions, Docker, Compose, Kubernetes básico y automatización de releases con SemVer',
+    sourceDir: 'devops-skills',
+  },
+  {
+    slug: 'a11y-perf-skills',
+    name: 'A11y & Perf Skills',
+    version: '1.0.0',
+    description:
+      '5 skills de accesibilidad y rendimiento originales de Aether: auditoría WCAG 2.2, HTML semántico, formularios accesibles, Core Web Vitals y rendimiento React',
+    sourceDir: 'a11y-perf-skills',
+  },
+]
+
+for (const def of originalSkillPackages) {
+  const dir = src('aether-originals', def.sourceDir, 'skills')
+  if (!fs.existsSync(dir)) {
+    console.error(`No encontré ${dir} — falta la fuente de ${def.name}.`)
+    process.exit(1)
+  }
+  const { files, names } = collectSkillsFromFolders(dir, 'aether')
+  built.push({
+    slug: def.slug,
+    id: `ecc:${def.slug}`,
+    name: def.name,
+    version: def.version,
+    minAppVersion: '0.5.2',
+    description: def.description,
+    upstream: `Contenido original de Aether IDE (fuente local aether-originals/${def.sourceDir})`,
+    licenseNote:
+      'Apache License 2.0 — contenido original de Pixel Alquimia Studios, texto completo incluido en LICENSE.',
+    files: {
+      ...files,
+      LICENSE: strToU8(repoLicenseText),
+      'NOTICE.md': strToU8(
+        buildOriginalNotice(def, `${names.length} skills originales (${names.join(', ')})`),
+      ),
+    },
+    reportLines: [`**Skills originales incluidas (${names.length}):** ${names.join(', ')}`],
+  })
+}
+
+// --- 12) Aether Agents (4 agentes originales, ya en formato universal) ---
+{
+  const dir = src('aether-originals', 'agents', 'agents')
+  if (!fs.existsSync(dir)) {
+    console.error(`No encontré ${dir} — falta la fuente de Aether Agents.`)
+    process.exit(1)
+  }
+  const files = {}
+  const included = []
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md'))) {
+    const raw = fs.readFileSync(path.join(dir, f), 'utf8')
+    const fm = parseFrontmatter(raw)
+    if (!fm || !fm.name) {
+      console.error(`Agente ${f} sin frontmatter parseable — revisa la fuente.`)
+      process.exit(1)
+    }
+    files[`agents/${f}`] = strToU8(raw)
+    included.push(fm.name)
+  }
+  if (included.length === 0) {
+    console.error('Ningún agente original encontrado — revisa la fuente.')
+    process.exit(1)
+  }
+  built.push({
+    slug: 'aether-agents',
+    id: 'ecc:aether-agents',
+    name: 'Aether Agents',
+    version: '1.0.0',
+    // Los agentes escriben archivos mediados: requiere el flujo de tarjetas
+    // Aceptar todo/Cancelar edición (v0.6.0)
+    minAppVersion: '0.6.0',
+    description:
+      '4 subagentes originales de Aether: /docs (documentador), /refactor (refactorización segura por pasos), /test-writer (tests con el framework del proyecto) y /commit (mensajes Conventional Commits). Las escrituras siempre con aprobación',
+    upstream: 'Contenido original de Aether IDE (fuente local aether-originals/agents)',
+    licenseNote:
+      'Apache License 2.0 — contenido original de Pixel Alquimia Studios, texto completo incluido en LICENSE.',
+    files: {
+      ...files,
+      LICENSE: strToU8(repoLicenseText),
+      'NOTICE.md': strToU8(
+        buildOriginalNotice(
+          { name: 'Aether Agents', version: '1.0.0' },
+          `4 subagentes originales (${included.join(', ')}) con edición mediada`,
+        ),
+      ),
+    },
+    reportLines: [
+      `**Agentes originales incluidos (${included.length}):**`,
+      '',
+      ...included.map((n) => `- ${n} ✏️`),
     ],
   })
 }

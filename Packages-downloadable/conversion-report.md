@@ -1,13 +1,13 @@
 # Reporte de conversión → paquetes universales (v0.6.0, Fase 5)
 
-- Fecha: 2026-12-03T19:27:02.544Z
+- Fecha: 2026-12-19T02:28:43.509Z
 - Fuentes: `Packages-downloadable/sources/` (gitignored)
 - Todos los zips incluyen `LICENSE` + `NOTICE.md` en su raíz
-- Tag de release: `pkgs-v1.0.1`
+- Tag de release: `pkgs-v1.0.2`
 
 ## ECC Suite (`ecc:ecc-suite` v1.0.1)
 
-- sha256: `bd19699738e8565b34bb5fc640cd1da7968a370caa58fb210a15f2dec94b7507`
+- sha256: `4d6b9e04f94e3b4ab687b96e37cad66844f5639e841a67d7fc167d40e22170e1`
 - Tamaño: 1233 KB
 
 **Agentes incluidos (13, 2 con edición mediada):**
@@ -89,7 +89,7 @@
 
 ## Animate CSS Skill (`ecc:animate-css-skill` v1.0.0)
 
-- sha256: `5d9db99d59c03453b0cea6e947072b6959d582c5681d913ed000a1cecafd3145`
+- sha256: `01abfab9fff9f135575aad4daf66aea62bd24bbbdb22e00adc51d07e73eeaed3`
 - Tamaño: 12 KB
 
 ### Animate CSS Skill (`ecc:animate-css-skill` v1.0.0)
@@ -100,7 +100,7 @@
 
 ## Anime.js Skills (`ecc:animejs-skills` v1.0.0)
 
-- sha256: `13345af7f0fef37468211e4d9e4616952069771c87979e4a4ab6ed03caadf8d3`
+- sha256: `c08562697050ee1646300225736ac8f2f693cfd77ec60cd39c6b6ac52b790542`
 - Tamaño: 13 KB
 
 ### Anime.js Skills (`ecc:animejs-skills` v1.0.0)
@@ -111,7 +111,7 @@
 
 ## GSAP Skills (`ecc:gsap-skills` v1.0.0)
 
-- sha256: `e14d252a2487c5f0c290d8f82fdc2dbbb03ce866d4d17f2e1b4c8e905d13c941`
+- sha256: `381aff87652e64c133de3a8d99f49d868bf80117e2e40e14b8ebb84f74bac8ff`
 - Tamaño: 37 KB
 
 ### GSAP Skills (`ecc:gsap-skills` v1.0.0)
@@ -122,7 +122,7 @@
 
 ## Impeccable (`ecc:impeccable` v1.0.0)
 
-- sha256: `4c4bbfe2f138c18f9159a8243f49f298555cbf3136c3bda649424d2220eff701`
+- sha256: `b06ef7400c4ad647a8d63bf489b4d622d368783433e8a047299785a2ba9dff66`
 - Tamaño: 10 KB
 
 ### Impeccable (`ecc:impeccable` v1.0.0)
@@ -133,7 +133,7 @@
 
 ## UI UX Pro Max Skill (`ecc:ui-ux-pro-max-skill` v1.0.0)
 
-- sha256: `1cfb8e47da9ad94bcd2b03d0548061b7d36c2064795c5ac7437a865a05762d3a`
+- sha256: `d622841c9f0a4bf216d01d84710a8eb3467bddde60245ddd56dc8ad6b4b833d6`
 - Tamaño: 26 KB
 
 ### UI UX Pro Max Skill (`ecc:ui-ux-pro-max-skill` v1.0.0)
@@ -144,7 +144,7 @@
 
 ## Web Animation Skills (`ecc:web-animation-skills` v1.0.0)
 
-- sha256: `b1acfec1ca954f6c751c7ab3608f35a1946485608580db6585bbabd1cd3e1ccb`
+- sha256: `b5dab03dd31898d49436f1a13801e1326ecc37e879114f1576d877d00693cc36`
 - Tamaño: 44 KB
 
 ### Web Animation Skills (`ecc:web-animation-skills` v1.0.0)
@@ -155,7 +155,7 @@
 
 ## PDF Coding (`ecc:pdf-coding` v1.0.0)
 
-- sha256: `961bf480e33edc1ee954eb93431d800ef49fcae5f7deb2150d7103eadb2ffa56`
+- sha256: `1be12e0ee4075059e15d3921574ac76f523a25173b9d7e0a0d842725a2feb0c0`
 - Tamaño: 33 KB
 
 ### PDF Coding (`ecc:pdf-coding` v1.0.0)
@@ -164,8 +164,50 @@
 - Licencia: Apache License 2.0 — texto completo incluido en LICENSE (LICENSE.txt de la propia skill, copiado literal). Atribución adicional en NOTICE.md, que incorpora el THIRD_PARTY_NOTICES.md del upstream.
 
 
+## Office Skills (`ecc:office-skills` v1.0.0)
+
+- sha256: `cc942a4d987a15bfc8e5001cfdefcae290a3be691e2c2a78b66db887218d9e5a`
+- Tamaño: 40 KB
+
+**Skills incluidas (3):** docx, pptx, xlsx
+
+Scripts Python del upstream excluidos (el formato solo admite .md).
+
+## Testing Skills (`ecc:testing-skills` v1.0.0)
+
+- sha256: `30ef1dae763498dca3fc5d13902e7b50aaa8e2445178183e144a7eb917367446`
+- Tamaño: 14 KB
+
+**Skills originales incluidas (5):** playwright-e2e, pytest-testing, tdd-workflow, test-doubles, vitest-testing
+
+## DevOps Skills (`ecc:devops-skills` v1.0.0)
+
+- sha256: `a5148a79674f6432d8fa6621353fbad9844e2d9bb67ab7096fd7341d81aecb9c`
+- Tamaño: 13 KB
+
+**Skills originales incluidas (5):** docker-compose, docker-containers, github-actions-ci, kubernetes-basics, release-automation
+
+## A11y & Perf Skills (`ecc:a11y-perf-skills` v1.0.0)
+
+- sha256: `ad59c4e931668aa7ee8bec3c24136f9b5621aa802efad314444d126a94e53b3f`
+- Tamaño: 14 KB
+
+**Skills originales incluidas (5):** forms-accessibility, react-performance, semantic-html-a11y, wcag-audit, web-performance
+
+## Aether Agents (`ecc:aether-agents` v1.0.0)
+
+- sha256: `59a379c4b2553a350fea71c1f6370e64736edfd1afe3b7dac68619bd43cd22de`
+- Tamaño: 11 KB
+
+**Agentes originales incluidos (4):**
+
+- Commit Helper ✏️
+- Docs Writer ✏️
+- Refactor Bot ✏️
+- Test Writer ✏️
+
 ## Catálogo
 
-Paquetes: `ecc:ecc-suite`, `ecc:animate-css-skill`, `ecc:animejs-skills`, `ecc:gsap-skills`, `ecc:impeccable`, `ecc:ui-ux-pro-max-skill`, `ecc:web-animation-skills`, `ecc:pdf-coding`
+Paquetes: `ecc:ecc-suite`, `ecc:animate-css-skill`, `ecc:animejs-skills`, `ecc:gsap-skills`, `ecc:impeccable`, `ecc:ui-ux-pro-max-skill`, `ecc:web-animation-skills`, `ecc:pdf-coding`, `ecc:office-skills`, `ecc:testing-skills`, `ecc:devops-skills`, `ecc:a11y-perf-skills`, `ecc:aether-agents`
 
 Empaquetado por Aether IDE v0.6.0 (Packages-downloadable). El catálogo se firma con Minisign y la integridad de cada zip se ancla con sha256 en index.json.
