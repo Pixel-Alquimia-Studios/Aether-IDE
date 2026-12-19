@@ -4,6 +4,24 @@ Todos los cambios notables de Aether IDE se documentan aquí.
 El formato está inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado sigue [SemVer](https://semver.org/lang/es/).
 
+### v0.7.1 — "Tema claro y preferencias de editor"
+
+Release de **apariencia y control**: Aether estrena tema claro de marca, las preferencias reales del editor y el barrido completo de colores fijos — toda la UI funciona en ambos temas sin tocar componentes.
+
+**Añadido**
+- **Tema claro `aether-light`** (Ajustes → 🎨 Apariencia): selector Oscuro/Claro que aplica EN VIVO a toda la interfaz — explorer, chat, terminal, modales, paleta de comandos y menú
+- **Preferencias de editor reales**: tamaño de fuente (11–20 px), word wrap, minimap y ancho de tabulación (2/4/8) — sustituyen los valores fijos del editor; los cambios se aplican al momento (también en el diff de *Edit with prompt*)
+- **Persistencia de apariencia**: las preferencias viajan en `session.json` (struct Rust `AppearancePrefs` con default) + bootstrap en localStorage para arrancar sin flash de tema
+- **Terminal y gutter Git adaptativos**: xterm recolorea al cambiar de tema sin reiniciar la PTY; el gutter de diff usa tonos legibles por tema
+- **Paleta de código por tema** para los bloques Markdown (highlight.js): reemplaza al CSS fijo `github-dark.css`, que quedaba ilegible en claro
+
+**Corregido**
+- **Barrido de colores fijos** en 27 componentes (overlays, hovers, texto seleccionado y estados éxito/aviso/error/info) → tokens semánticos con paleta clara (`index.css` → `.theme-light`)
+- **3 warnings de rustc**: `mut` redundante en los comandos de Time Travel y `Result` sin usar en el `close()` al salir
+
+**Herramientas**
+- Nueva suite `scripts/test-editor-prefs.mjs`: cableado de preferencias (uiStore → sesión → Rust), rangos validados, consumidores reactivos sin hardcodeos, barrido anti-regresión de colores fijos y paridad i18n ×3
+
 ### v0.7.0 — "El IDE se vuelve IDE"
 
 La actualización que da el salto de editor "IA-first" a entorno de desarrollo completo, incorporando inteligencia de lenguaje (LSP), búsqueda y reemplazo global, persistencia de Time Travel, vista previa HTML aislada y mejoras clave en el Explorador.
@@ -24,24 +42,6 @@ La actualización que da el salto de editor "IA-first" a entorno de desarrollo c
 
 **Verificación**
 - **124 tests en Rust** · **27 suites en Node** · paridad i18n en los **3 idiomas** (`es`, `en`, `pt-BR`) · linter en 0 warnings · build limpio
-
-### v0.7.1 — "Tema claro y preferencias de editor"
-
-Release de **apariencia y control**: Aether estrena tema claro de marca, las preferencias reales del editor y el barrido completo de colores fijos — toda la UI funciona en ambos temas sin tocar componentes.
-
-**Añadido**
-- **Tema claro `aether-light`** (Ajustes → 🎨 Apariencia): selector Oscuro/Claro que aplica EN VIVO a toda la interfaz — explorer, chat, terminal, modales, paleta de comandos y menú
-- **Preferencias de editor reales**: tamaño de fuente (11–20 px), word wrap, minimap y ancho de tabulación (2/4/8) — sustituyen los valores fijos del editor; los cambios se aplican al momento (también en el diff de *Edit with prompt*)
-- **Persistencia de apariencia**: las preferencias viajan en `session.json` (struct Rust `AppearancePrefs` con default) + bootstrap en localStorage para arrancar sin flash de tema
-- **Terminal y gutter Git adaptativos**: xterm recolorea al cambiar de tema sin reiniciar la PTY; el gutter de diff usa tonos legibles por tema
-- **Paleta de código por tema** para los bloques Markdown (highlight.js): reemplaza al CSS fijo `github-dark.css`, que quedaba ilegible en claro
-
-**Corregido**
-- **Barrido de colores fijos** en 27 componentes (overlays, hovers, texto seleccionado y estados éxito/aviso/error/info) → tokens semánticos con paleta clara (`index.css` → `.theme-light`)
-- **3 warnings de rustc**: `mut` redundante en los comandos de Time Travel y `Result` sin usar en el `close()` al salir
-
-**Herramientas**
-- Nueva suite `scripts/test-editor-prefs.mjs`: cableado de preferencias (uiStore → sesión → Rust), rangos validados, consumidores reactivos sin hardcodeos, barrido anti-regresión de colores fijos y paridad i18n ×3
 
 ### v0.6.1 — "Recomendaciones conectadas"
 
